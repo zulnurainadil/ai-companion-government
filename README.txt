@@ -1,5 +1,5 @@
-AI Minister · Mobile Voice Companion (Prototype)
-=================================================
+AI Companion · Government (Prototype)
+=====================================
 
 A voice-first AI companion for a Ministry of Agriculture field officer.
 Animated orb · press-and-hold to talk · typed input · widget responses.
