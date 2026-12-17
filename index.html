@@ -1,0 +1,2776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Minister · Mobile companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page-flat: #0b1324;
+    --phone-bg: #0a1529;
+    --surface: #111d35;
+    --surface-2: #162643;
+    --text: #e9efff;
+    --muted: #93a3c8;
+    --line: rgba(146, 173, 232, 0.14);
+    --chip: rgba(146, 173, 232, 0.10);
+    --chip-edge: rgba(146, 173, 232, 0.22);
+    --focus: #6fa8ff;
+    --brand: #3b82f6;
+    --brand-deep: #1d4ed8;
+    --ai: #8b7bff;
+    --ai-ink: #b8acff;
+    --ai-bg: rgba(139, 123, 255, 0.10);
+    --ai-line: rgba(139, 123, 255, 0.28);
+    --ok: #4ade80;
+    --ok-bg: rgba(74, 222, 128, 0.14);
+    --warn: #f0b060;
+    --warn-bg: rgba(240, 176, 96, 0.14);
+    --bad: #ff7a73;
+    --bad-bg: rgba(255, 122, 115, 0.14);
+    --info: #6fa8ff;
+    --info-bg: rgba(111, 168, 255, 0.14);
+    --orb-size: 180px;
+    --voice-level: 0;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --page-flat: #f0f2f8;
+    --phone-bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f1f3f9;
+    --text: #1a1d2e;
+    --muted: #6b7489;
+    --line: rgba(27, 36, 63, 0.10);
+    --chip: rgba(27, 36, 63, 0.05);
+    --chip-edge: rgba(27, 36, 63, 0.12);
+    color-scheme: light;
+  }
+  /* Body (web page) stays dark in both themes — theme change is scoped to the phone frame */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #0e1a33;
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    gap: 28px; padding: 24px;
+  }
+
+  .phone {
+    width: 390px; height: 844px;
+    border-radius: 44px;
+    background: var(--phone-bg);
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 10px #1c232c, 0 24px 60px rgba(0,0,0,.4);
+    flex: none;
+  }
+
+  /* ---------- Cheatsheet (outside the phone, on the left) — plain text list, no card ---------- */
+  .cheatsheet {
+    flex: none;
+    width: 220px;
+    max-height: 844px;
+    overflow-y: auto;
+    padding: 4px 4px 4px 0;
+    color: #c2cce0;
+    font-family: inherit;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .cheatsheet h2 {
+    margin: 0 0 3px;
+    font-size: 11.5px; font-weight: 600; line-height: 1.2;
+    color: #e6ebf5; letter-spacing: 0.2px;
+  }
+  .cheatsheet .cs-sub {
+    margin: 0 0 12px;
+    font-size: 9.5px; font-weight: 400; line-height: 1.4;
+    color: #8292b3;
+  }
+  .cheatsheet .cs-section { margin-bottom: 11px; }
+  .cheatsheet .cs-section:last-of-type { margin-bottom: 4px; }
+  .cheatsheet .cs-title {
+    font-size: 8.5px; font-weight: 600; line-height: 1;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: #a78bfa; margin: 0 0 4px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .cheatsheet .cs-title .cs-ic { font-size: 11px; line-height: 1; }
+  .cheatsheet .cs-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+  .cheatsheet .cs-item {
+    font-size: 10.5px; font-weight: 400; line-height: 1.5;
+    color: #c2cce0;
+    padding: 1px 0;
+    background: none; border: 0; border-radius: 0;
+    cursor: pointer;
+    transition: color .12s;
+  }
+  .cheatsheet .cs-item:hover { color: #ffffff; }
+  .cheatsheet .cs-note {
+    margin-top: 10px; padding-top: 8px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.10);
+    font-size: 9.5px; font-weight: 400; line-height: 1.5;
+    color: #8292b3;
+  }
+  .cheatsheet .cs-note b { color: #a78bfa; font-weight: 600; }
+
+  /* Scrollbar styling */
+  .cheatsheet::-webkit-scrollbar { width: 4px; }
+  .cheatsheet::-webkit-scrollbar-track { background: transparent; }
+  .cheatsheet::-webkit-scrollbar-thumb {
+    background: rgba(167, 139, 250, 0.22); border-radius: 2px;
+  }
+
+  @media (max-width: 680px) {
+    body { flex-direction: column; padding: 0; gap: 0; }
+    .cheatsheet { display: none; }
+    .phone { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+  }
+
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--phone-bg); overflow: hidden; }
+
+  /* ---------- Ambient background layer ---------- */
+  .bg-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+
+  /* Two overlapping radial glows that breathe + react to voice */
+  .bg-glow {
+    position: absolute; left: 50%; top: 38%;
+    width: 560px; height: 560px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%; filter: blur(32px);
+    will-change: opacity, transform;
+  }
+  .bg-glow-a {
+    background: radial-gradient(circle,
+      rgba(167, 139, 250, 0.22) 0%,
+      rgba(236, 72, 153, 0.08) 28%,
+      transparent 60%);
+    animation: glow-breathe-a 6s ease-in-out infinite;
+    opacity: calc(0.45 + var(--voice-level) * 0.30);
+  }
+  .bg-glow-b {
+    background: radial-gradient(circle,
+      rgba(139, 92, 246, 0.18) 0%,
+      rgba(99, 102, 241, 0.08) 32%,
+      transparent 65%);
+    animation: glow-breathe-b 8s ease-in-out infinite;
+    opacity: calc(0.38 + var(--voice-level) * 0.30);
+  }
+  @keyframes glow-breathe-a {
+    0%, 100% { transform: translate(-50%, -50%) scale(0.95); }
+    50%      { transform: translate(-50%, -50%) scale(1.12); }
+  }
+  @keyframes glow-breathe-b {
+    0%, 100% { transform: translate(-50%, -50%) scale(1.08); }
+    50%      { transform: translate(-50%, -50%) scale(0.92); }
+  }
+
+  /* Voice-reactive aura — gentler pulse, multi-colour (lavender + pink + indigo) for depth */
+  .orb-aura {
+    position: absolute; left: 50%; top: 50%;
+    width: 140%; height: 140%;
+    transform: translate(-50%, -50%) scale(calc(1 + var(--voice-level) * 0.25));
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      rgba(167, 139, 250, calc(0.08 + var(--voice-level) * 0.22)) 0%,
+      rgba(236, 72, 153,  calc(0.00 + var(--voice-level) * 0.10)) 32%,
+      rgba(99, 102, 241,  calc(0.00 + var(--voice-level) * 0.08)) 55%,
+      transparent 72%);
+    filter: blur(16px);
+    pointer-events: none;
+    z-index: 0;
+    transition: transform 140ms ease-out, opacity 0.35s;
+  }
+  .companion-orb canvas { z-index: 1; position: absolute; }
+  /* Fade the aura when widgets are visible so it doesn't bleed over content */
+  .stage.is-thinking .orb-aura,
+  .stage.is-speaking .orb-aura,
+  .stage.has-widgets:not(.is-listening) .orb-aura { opacity: 0.35; }
+
+  /* Make sure widgets paint ABOVE the orb area */
+  .canvas { z-index: 2; }
+  .orb-area { z-index: 1; }
+
+  /* Starfield — tiny dots via multiple radial-gradients, drifting slowly */
+  .bg-stars {
+    position: absolute; inset: 0; opacity: 0.45;
+    background-image:
+      radial-gradient(1.1px 1.1px at 18% 12%, rgba(255,255,255,0.65), transparent 50%),
+      radial-gradient(1px   1px   at 37% 68%, rgba(255,255,255,0.45), transparent 50%),
+      radial-gradient(1.4px 1.4px at 78% 22%, rgba(146,173,232,0.55), transparent 50%),
+      radial-gradient(1px   1px   at 55% 45%, rgba(255,255,255,0.35), transparent 50%),
+      radial-gradient(1.2px 1.2px at 88% 75%, rgba(146,173,232,0.50), transparent 50%),
+      radial-gradient(0.9px 0.9px at 12% 88%, rgba(255,255,255,0.40), transparent 50%),
+      radial-gradient(1px   1px   at 65% 18%, rgba(255,255,255,0.35), transparent 50%),
+      radial-gradient(1.3px 1.3px at 28% 55%, rgba(139,123,255,0.45), transparent 50%),
+      radial-gradient(1px   1px   at 72% 90%, rgba(255,255,255,0.30), transparent 50%),
+      radial-gradient(1px   1px   at 48% 30%, rgba(255,255,255,0.35), transparent 50%),
+      radial-gradient(1.1px 1.1px at 6%  38%, rgba(146,173,232,0.40), transparent 50%),
+      radial-gradient(1px   1px   at 92% 48%, rgba(255,255,255,0.30), transparent 50%);
+    animation: stars-twinkle 7s ease-in-out infinite alternate;
+  }
+  @keyframes stars-twinkle {
+    0%   { opacity: 0.30; }
+    100% { opacity: 0.55; }
+  }
+
+  /* ---------- Chrome + content (above background) ---------- */
+  .status-bar, .app-header, .stage, .input-bar { position: relative; z-index: 1; }
+
+  .status-bar {
+    height: 44px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; font-size: 15px; font-weight: 600;
+  }
+  .status-bar .right { display: inline-flex; gap: 6px; opacity: .85; font-size: 13px; }
+
+  .app-header {
+    flex-shrink: 0; padding: 6px 20px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .app-header .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--surface-2); border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; line-height: 1; color: var(--muted);
+  }
+  .app-header .heading { display: flex; flex-direction: column; gap: 2px; }
+  .app-header .eyebrow { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); opacity: .8; }
+  .app-header .title { font-size: 15px; font-weight: 600; line-height: 1.1; }
+
+  /* Stage holds orb (centred) + canvas (floating up from bottom) */
+  .stage { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+
+  /* Orb area fills the stage; orb-box floats absolutely inside and transitions position + size smoothly. */
+  .orb-area { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+
+  .orb-box {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: top 0.55s cubic-bezier(.2, .7, .3, 1),
+                transform 0.55s cubic-bezier(.2, .7, .3, 1);
+  }
+  /* Content visible (thinking / speaking / idle with widgets) → orb settles near the top */
+  .stage.is-thinking .orb-box,
+  .stage.is-speaking .orb-box,
+  .stage.has-widgets:not(.is-listening) .orb-box {
+    top: 18px;
+    transform: translate(-50%, 0);
+  }
+
+  .companion-orb {
+    width: var(--orb-size); height: var(--orb-size);
+    position: relative; flex: none;
+    transition: width 0.55s cubic-bezier(.2, .7, .3, 1),
+                height 0.55s cubic-bezier(.2, .7, .3, 1);
+  }
+  .companion-orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Listening → orb grows to 1.3× centred */
+  .stage.is-listening .companion-orb {
+    width: calc(var(--orb-size) * 1.30);
+    height: calc(var(--orb-size) * 1.30);
+  }
+  /* Thinking / Speaking / content-visible → orb shrinks to small (0.55×) at top so widgets are unobstructed */
+  .stage.is-thinking .companion-orb,
+  .stage.is-speaking .companion-orb,
+  .stage.has-widgets:not(.is-listening) .companion-orb {
+    width: calc(var(--orb-size) * 0.55);
+    height: calc(var(--orb-size) * 0.55);
+  }
+
+  .status-text {
+    font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--muted);
+    min-height: 1.3em; letter-spacing: 0.2px; transition: opacity .25s, color .25s;
+    text-align: center;
+  }
+  .stage.is-listening .status-text { color: var(--focus);  font-weight: 600; }
+  .stage.is-speaking  .status-text { color: #c4b5fd;       font-weight: 600; }
+
+  /* Canvas: sits at bottom, revealed once there's content to show. */
+  .canvas {
+    position: absolute; left: 0; right: 0; bottom: 0; top: 60%;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 100%);
+    transition: top 0.55s cubic-bezier(.2, .7, .3, 1),
+                opacity 0.35s ease,
+                transform 0.55s cubic-bezier(.2, .7, .3, 1);
+  }
+  /* Content area: appears below orb-at-top. Orb box at top 18 + ~100px size + status ≈ 150px */
+  .stage.has-widgets .canvas  { top: 170px; }
+  .stage.is-thinking .canvas,
+  .stage.is-speaking .canvas  { top: 170px; }
+
+  /* LISTENING ONLY dims the canvas out of the way — speaking keeps it visible so the user can read */
+  .stage.is-listening .canvas {
+    opacity: 0.12;
+    transform: translateY(40px);
+    pointer-events: none;
+  }
+
+  .canvas::-webkit-scrollbar { width: 0; }
+  .canvas:empty { display: none; }
+
+  /* ===== Widget palette — scoped variables, flips with theme ===== */
+  /* Default = dark theme: dark cards that sit on the dark phone bg */
+  .widget {
+    --w-bg:        #162338;
+    --w-surface:   #1e2d49;
+    --w-line:      rgba(167, 139, 250, 0.14);
+    --w-line-s:    rgba(167, 139, 250, 0.24);
+    --w-text:      #ebefff;
+    --w-text-2:    #c6d1eb;
+    --w-muted:     #93a3c8;
+    --w-ai:        #c4b5fd;
+    --w-ai-bg:     rgba(139, 92, 246, 0.18);
+    --w-ok:        #6ee7b7;
+    --w-ok-bg:     rgba(74, 222, 128, 0.14);
+    --w-warn:      #fcd34d;
+    --w-warn-bg:   rgba(252, 211, 77, 0.14);
+    --w-bad:       #fca5a5;
+    --w-bad-bg:    rgba(255, 122, 115, 0.16);
+    --w-info:      #93c5fd;
+    --w-info-bg:   rgba(147, 197, 253, 0.14);
+
+    background: var(--w-bg);
+    border: 1px solid var(--w-line);
+    border-radius: 13px;
+    padding: 10px 11px 7px;
+    display: flex; flex-direction: column; gap: 6px;
+    color: var(--w-text-2);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.20);
+    animation: w-in .32s cubic-bezier(.2, .7, .3, 1);
+  }
+  /* Light theme override — white cards with crisp shadow */
+  :root[data-theme="light"] .widget {
+    --w-bg:        #ffffff;
+    --w-surface:   #f6f8fb;
+    --w-line:      rgba(15, 23, 42, 0.08);
+    --w-line-s:    rgba(15, 23, 42, 0.14);
+    --w-text:      #0f172a;
+    --w-text-2:    #334155;
+    --w-muted:     #64748b;
+    --w-ai:        #7c3aed;
+    --w-ai-bg:     #efe9fe;
+    --w-ok:        #15803d;
+    --w-ok-bg:     #dcfce7;
+    --w-warn:      #b45309;
+    --w-warn-bg:   #fef3c7;
+    --w-bad:       #b91c1c;
+    --w-bad-bg:    #fee2e2;
+    --w-info:      #1d4ed8;
+    --w-info-bg:   #dbeafe;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  @keyframes w-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .widget-head {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 8.5px; font-weight: 600; line-height: 1; letter-spacing: 1.1px; text-transform: uppercase;
+    color: var(--w-ai);
+  }
+  .widget-head .eyebrow { opacity: .85; }
+  .widget-head .time { margin-left: auto; font-size: 8.5px; letter-spacing: 0.4px; text-transform: none; color: var(--w-muted); font-weight: 500; }
+
+  /* Widget-type badge — categorises each response (ACTION / DATA / ALERT / INFO) */
+  .widget-type {
+    flex: none;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 8px; font-weight: 700; line-height: 1;
+    letter-spacing: 0.9px; text-transform: uppercase;
+    padding: 3px 6px 3px 5px; border-radius: 4px;
+  }
+  .widget-type .wt-ic {
+    width: 9px; height: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .widget-type .wt-ic svg { width: 100%; height: 100%; }
+  .widget-type.info   { background: rgba(147, 197, 253, 0.16); color: #93c5fd; }
+  .widget-type.data   { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+  .widget-type.alert  { background: rgba(252, 165, 165, 0.16); color: #fca5a5; }
+  .widget-type.action { background: rgba(252, 211, 77, 0.18);  color: #fcd34d; }
+  :root[data-theme="light"] .widget-type.info   { background: #dbeafe; color: #1d4ed8; }
+  :root[data-theme="light"] .widget-type.data   { background: #efe9fe; color: #6d28d9; }
+  :root[data-theme="light"] .widget-type.alert  { background: #fee2e2; color: #b91c1c; }
+  :root[data-theme="light"] .widget-type.action { background: #fef3c7; color: #92400e; }
+
+  .widget-title { font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--w-text); }
+  .widget-body { font-size: 9.5px; font-weight: 400; line-height: 1.5; color: var(--w-text-2); }
+  .widget-body b { font-weight: 600; color: var(--w-text); }
+
+  .widget-footer {
+    display: flex; align-items: center; gap: 2px; margin-top: 1px;
+    padding-top: 6px; border-top: 1px dashed var(--w-line);
+  }
+  .widget-footer button {
+    flex: none; background: transparent; border: 0;
+    color: var(--w-muted); font-size: 10px; font-weight: 500; line-height: 1; font-family: inherit;
+    padding: 4px 7px; border-radius: 7px;
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    transition: color .15s, background .15s;
+  }
+  .widget-footer button:hover { color: var(--w-text); background: rgba(15, 23, 42, 0.05); }
+  .widget-footer button.pinned { color: var(--w-ai); }
+  .widget-footer .sep { margin-left: auto; }
+
+  .widget .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .widget .kpi { background: var(--w-surface); border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; }
+  .widget .kpi-value { font-size: 15px; font-weight: 700; line-height: 1; color: var(--w-text); }
+  .widget .kpi-value.bad { color: var(--w-bad); }
+  .widget .kpi-value.ok  { color: var(--w-ok); }
+  .widget .kpi-value.info { color: var(--w-info); }
+  .widget .kpi-value.warn { color: var(--w-warn); }
+  .widget .kpi-label { font-size: 9px; font-weight: 500; line-height: 1; color: var(--w-muted); }
+
+  .widget .pill {
+    display: inline-flex; align-items: center;
+    font-size: 8.5px; font-weight: 600; line-height: 1;
+    padding: 3px 7px; border-radius: 999px;
+  }
+  .widget .pill.ready  { background: var(--w-ok-bg);   color: var(--w-ok); }
+  .widget .pill.issues { background: var(--w-warn-bg); color: var(--w-warn); }
+  .widget .pill.visit  { background: var(--w-info-bg); color: var(--w-info); }
+  .widget .pill.urgent { background: var(--w-bad-bg);  color: var(--w-bad); }
+  .widget .pill.ai     { background: var(--w-ai-bg);   color: var(--w-ai); border: 1px solid rgba(124, 58, 237, 0.2); }
+
+  .widget .req-row { display: flex; align-items: flex-start; gap: 9px; padding: 7px 2px; border-bottom: 1px solid var(--w-line); }
+  .widget .req-row:last-child { border-bottom: 0; }
+  .widget .req-row .req-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .widget .req-row .req-title { font-size: 10.5px; font-weight: 600; line-height: 1.2; color: var(--w-text); }
+  .widget .req-row .req-meta { font-size: 9.5px; font-weight: 400; line-height: 1.3; color: var(--w-muted); }
+  .widget .req-row .req-sla { font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--w-bad); white-space: nowrap; }
+
+  .widget .check-list { display: flex; flex-direction: column; gap: 4px; background: var(--w-surface); border-radius: 9px; padding: 8px 10px; }
+  .widget .check { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 400; line-height: 1.3; color: var(--w-text-2); }
+  .widget .check .check-icon { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 9px; font-weight: 700; line-height: 1; }
+  .widget .check.pass .check-icon { background: var(--w-ok-bg);   color: var(--w-ok); }
+  .widget .check.fail .check-icon { background: var(--w-warn-bg); color: var(--w-warn); }
+  .widget .check .check-note { margin-left: auto; font-size: 9px; color: var(--w-muted); }
+
+  .widget .btn {
+    height: 34px; border-radius: 9px; border: 0;
+    font-size: 11px; font-weight: 600; line-height: 1; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer; transition: transform .1s, filter .15s;
+  }
+  .widget .btn:active { transform: scale(0.98); }
+  .widget .btn.primary { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; box-shadow: 0 3px 10px rgba(124, 58, 237, 0.30); }
+  .widget .btn.primary:hover { filter: brightness(1.08); }
+  .widget .btn.ghost { background: var(--w-surface); color: var(--w-text); border: 1px solid var(--w-line-s); }
+  .widget .btn.danger { background: var(--w-bad-bg); color: var(--w-bad); border: 1px solid rgba(185, 28, 28, 0.2); }
+  .widget .btn.row { flex: 1; }
+
+  .widget .action-row { display: flex; gap: 7px; }
+
+  .widget .msg-box { background: var(--w-surface); border-radius: 7px; padding: 8px 10px; font-size: 10.5px; font-weight: 400; line-height: 1.5; color: var(--w-text); }
+  .widget .msg-box.rtl { direction: rtl; font-family: "IBM Plex Sans Arabic", Inter, sans-serif; }
+
+  .widget .lang-toggle { display: inline-flex; gap: 3px; background: var(--w-surface); border-radius: 6px; padding: 2px; }
+  .widget .lang-toggle button {
+    border: 0; background: transparent; cursor: pointer;
+    color: var(--w-muted); font-size: 8.5px; font-weight: 600; line-height: 1; font-family: inherit;
+    padding: 3px 7px; border-radius: 4px;
+  }
+  .widget .lang-toggle button.on { background: var(--w-text); color: var(--w-bg); }
+
+  .widget .doc-card { background: var(--w-surface); border-radius: 9px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; }
+  .widget .doc-icon {
+    width: 28px; height: 35px; border-radius: 3px 6px 6px 3px;
+    background: linear-gradient(135deg, #c4b5fd, #a78bfa);
+    flex: none;
+    display: grid; place-items: center;
+    font-size: 7.5px; font-weight: 700; line-height: 1; color: #fff; letter-spacing: 0.5px;
+  }
+  .widget .doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .widget .doc-name { font-size: 10.5px; font-weight: 600; line-height: 1.2; color: var(--w-text); }
+  .widget .doc-meta { font-size: 9px; font-weight: 400; line-height: 1.2; color: var(--w-muted); }
+  .widget .doc-highlights { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+  .widget .doc-highlight {
+    font-size: 10px; font-weight: 400; line-height: 1.4; color: var(--w-text-2);
+    background: var(--w-ai-bg); border-left: 2px solid var(--w-ai);
+    padding: 4px 8px; border-radius: 0 6px 6px 0;
+  }
+
+  .widget .memory-item { background: var(--w-surface); border-radius: 8px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; }
+  .widget .memory-item .mem-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .widget .memory-item .mem-body { font-size: 10.5px; font-weight: 400; line-height: 1.4; color: var(--w-text); }
+  .widget .memory-item .mem-source { font-size: 9px; font-weight: 400; line-height: 1.2; color: var(--w-muted); }
+  .widget .memory-item button {
+    flex: none; background: transparent; border: 1px solid var(--w-line-s);
+    color: var(--w-bad); border-radius: 6px; padding: 3px 7px;
+    font-size: 9px; font-weight: 600; line-height: 1; font-family: inherit; cursor: pointer;
+  }
+
+  .suggestions { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 2px 6px; }
+  .chip {
+    border: 1px solid var(--chip-edge); background: var(--chip); color: var(--text);
+    font-size: 12px; font-weight: 500; line-height: 1; font-family: inherit;
+    padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: background .15s, border-color .15s;
+  }
+  .chip:hover { background: rgba(146, 173, 232, 0.18); border-color: rgba(146, 173, 232, 0.4); }
+  .chip.accent { border-color: var(--ai-line); background: var(--ai-bg); color: var(--ai-ink); }
+
+  .input-bar {
+    flex-shrink: 0; padding: 14px 14px 26px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; /* centre the small button */
+    background:
+      radial-gradient(ellipse 110% 180% at 50% 100%, rgba(139, 92, 246, 0.22) 0%, rgba(167, 139, 250, 0.08) 35%, transparent 65%),
+      linear-gradient(180deg, transparent 0%, rgba(10, 21, 41, 0.75) 40%, var(--phone-bg) 100%);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Small circular icon button used for keyboard/mic toggle */
+  .mode-btn {
+    flex: 0 0 auto;
+    width: 38px; height: 38px;
+    display: inline-grid; place-items: center;
+    background: rgba(167, 139, 250, 0.12);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    color: #d6ccff;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .mode-btn:hover { background: rgba(167, 139, 250, 0.22); border-color: rgba(196, 181, 253, 0.55); color: #ffffff; }
+  .mode-btn:active { transform: scale(0.92); }
+  .mode-btn svg { width: 18px; height: 18px; }
+
+  /* Text-mode input that replaces the talk button */
+  .text-input {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 14px; font-weight: 500; line-height: 1.3; font-family: inherit;
+    outline: none;
+    transition: border-color .15s, background .15s;
+  }
+  .text-input::placeholder { color: var(--muted); }
+  .text-input:focus { border-color: rgba(196, 181, 253, 0.70); background: rgba(255,255,255,0.08); }
+
+  /* Mode visibility: .input-bar swaps between .voice-mode (default) and .typing-mode */
+  .input-bar .typing-only { display: none; }
+  .input-bar.typing .voice-only { display: none; }
+  .input-bar.typing .typing-only { display: inline-grid; }
+  .input-bar.typing .text-input { display: block; }
+
+  /* Talk button: small centred pill by default. Grows to full width when pressed.
+     Glows outward with --voice-level while recording. */
+  .talk-btn {
+    position: relative; overflow: hidden;
+    width: 140px; min-height: 48px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(167, 139, 250, 0.14));
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    border-radius: 999px;
+    color: #e0dbff;
+    font-size: 13.5px; font-weight: 600; line-height: 1; font-family: inherit;
+    letter-spacing: 0.2px;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.22);
+    transition: width 0.45s cubic-bezier(.2, .7, .3, 1),
+                background .25s, border-color .25s;
+  }
+
+  /* Recording: expand to fill remaining space in the input bar (never overflow the phone frame).
+     We hide the sibling keyboard icon via .input-bar.recording below so this button owns the row. */
+  .talk-btn.recording {
+    width: 100%; flex: 1 1 auto;
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.38), rgba(139, 92, 246, 0.28));
+    border-color: rgba(196, 181, 253, 0.70);
+    color: #ffffff;
+    box-shadow:
+      0 5px 18px  rgba(139, 92, 246, calc(0.16 + var(--voice-level) * 0.18)),
+      0 0 calc(10px + var(--voice-level) * 20px) rgba(167, 139, 250, calc(0.08 + var(--voice-level) * 0.15)),
+      0 0 calc(16px + var(--voice-level) * 28px) rgba(236, 72, 153, calc(0.03 + var(--voice-level) * 0.09)),
+      0 0 calc(22px + var(--voice-level) * 36px) rgba(99, 102, 241, calc(0.02 + var(--voice-level) * 0.07));
+  }
+
+  /* While recording, hide the keyboard-toggle icon so the talk button spans the row cleanly */
+  .input-bar.recording .mode-btn { display: none; }
+
+  /* Bars canvas fills the whole button as a background layer. mix-blend-mode: lighten
+     drops the opaque black of the source canvas so only the coloured bars show. */
+  .talk-btn .talk-bars {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    mix-blend-mode: lighten;
+    opacity: 0.35;
+    transition: opacity .3s;
+    pointer-events: none;
+  }
+  .talk-btn.recording .talk-bars { opacity: 0.95; }
+
+  /* Text hides while recording — "Listening…" status under the orb takes over */
+  .talk-btn .talk-label {
+    position: relative; z-index: 1;
+    opacity: 1; transition: opacity .2s;
+  }
+  .talk-btn.recording .talk-label { opacity: 0; }
+
+  .mute-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; flex: none;
+    display: grid; place-items: center; color: var(--muted);
+    background: transparent;
+    transition: color .15s, background .15s;
+  }
+  .mute-btn:hover { color: var(--text); background: rgba(255,255,255,.04); }
+  .mute-btn.muted { color: var(--bad); }
+  .mute-btn.muted svg { opacity: .55; }
+  .mute-btn.muted::after {
+    content: ""; position: absolute; width: 22px; height: 2px;
+    background: var(--bad); transform: rotate(-35deg);
+    border-radius: 1px;
+    pointer-events: none;
+  }
+  .mute-btn { position: relative; }
+
+  .voice-unavail {
+    text-align: center; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--warn);
+    padding: 6px 12px; background: var(--warn-bg); border-radius: 8px;
+    margin: 0 16px 6px;
+  }
+
+  .user-msg {
+    align-self: flex-end; max-width: 85%;
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 14px 14px 4px 14px; padding: 7px 11px;
+    font-size: 11.5px; font-weight: 400; line-height: 1.4;
+    animation: w-in .25s cubic-bezier(.2, .7, .3, 1);
+  }
+  .user-msg .mic-ic { opacity: .6; margin-right: 5px; font-size: 10px; }
+
+  .bulk-row { display: flex; align-items: center; gap: 9px; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+  .bulk-row:last-child { border-bottom: 0; }
+  .bulk-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--brand); margin: 0; }
+  .bulk-row .bulk-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .bulk-row .bulk-name { font-size: 11px; font-weight: 500; line-height: 1.2; }
+  .bulk-row .bulk-id { font-size: 9.5px; font-weight: 400; line-height: 1.2; color: var(--muted); }
+  .bulk-row .bulk-check { font-size: 10px; font-weight: 600; line-height: 1; color: var(--ok); }
+
+  /* ===== Enhanced widget design system — agri, white-card scoped ===== */
+
+  .widget .stat-tile {
+    background: var(--w-surface); border-radius: 9px; padding: 7px 9px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .widget .stat-tile .stat-head {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 8px; font-weight: 600; line-height: 1; letter-spacing: 0.7px; text-transform: uppercase; color: var(--w-muted);
+  }
+  .widget .stat-tile .stat-value { font-size: 14.5px; font-weight: 700; line-height: 1.1; color: var(--w-text); }
+  .widget .stat-tile .stat-value.ok   { color: var(--w-ok); }
+  .widget .stat-tile .stat-value.warn { color: var(--w-warn); }
+  .widget .stat-tile .stat-value.bad  { color: var(--w-bad); }
+  .widget .stat-tile .stat-value.info { color: var(--w-info); }
+  .widget .stat-tile .stat-trend {
+    display: inline-flex; align-items: center; gap: 2px;
+    font-size: 8.5px; font-weight: 600; line-height: 1; padding: 2px 5px; border-radius: 999px; align-self: flex-start;
+  }
+  .widget .stat-tile .stat-trend.up   { color: var(--w-ok);   background: var(--w-ok-bg); }
+  .widget .stat-tile .stat-trend.down { color: var(--w-bad);  background: var(--w-bad-bg); }
+  .widget .stat-tile .stat-trend.flat { color: var(--w-muted); background: rgba(15,23,42,0.05); }
+
+  .widget .chip-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .widget .chip-stat {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 999px;
+  }
+  .widget .chip-stat.ok   { background: var(--w-ok-bg);   color: var(--w-ok); }
+  .widget .chip-stat.warn { background: var(--w-warn-bg); color: var(--w-warn); }
+  .widget .chip-stat.bad  { background: var(--w-bad-bg);  color: var(--w-bad); }
+  .widget .chip-stat.info { background: var(--w-info-bg); color: var(--w-info); }
+
+  .widget .chart-shell { background: var(--w-surface); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .widget .sparkline { width: 100%; height: 46px; display: block; }
+  .widget .chart-x-labels { display: flex; justify-content: space-between; font-size: 8.5px; font-weight: 500; line-height: 1; color: var(--w-muted); }
+  .widget .chart-legend-row { display: flex; gap: 9px; font-size: 9px; font-weight: 500; line-height: 1; color: var(--w-muted); align-items: center; }
+  .widget .chart-legend-dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+
+  .widget .weather-hero { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 2px; }
+  .widget .weather-now { display: flex; align-items: center; gap: 9px; }
+  .widget .weather-icon { font-size: 32px; line-height: 1; }
+  .widget .weather-temp { font-size: 22px; font-weight: 700; line-height: 1; color: var(--w-text); }
+  .widget .weather-cond { font-size: 10px; font-weight: 500; line-height: 1; color: var(--w-muted); margin-top: 2px; }
+  .widget .weather-meta { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; font-weight: 500; line-height: 1; color: var(--w-muted); }
+  .widget .weather-meta div { display: flex; align-items: center; gap: 5px; }
+  .widget .weather-forecast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-top: 6px; border-top: 1px dashed var(--w-line); }
+  .widget .forecast-day {
+    background: var(--w-surface); border-radius: 7px; padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 9px; font-weight: 500; line-height: 1; color: var(--w-muted);
+  }
+  .widget .forecast-day .f-ic { font-size: 15px; }
+  .widget .forecast-day .f-temp { color: var(--w-text); font-weight: 600; }
+  .widget .forecast-day .f-low { color: var(--w-muted); font-weight: 400; margin-inline-start: 3px; }
+
+  .widget .price-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .widget .price-card { background: var(--w-surface); border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
+  .widget .price-crop { font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--w-muted); letter-spacing: 0.3px; text-transform: uppercase; }
+  .widget .price-value-row { display: flex; align-items: baseline; gap: 4px; }
+  .widget .price-value { font-size: 13px; font-weight: 700; line-height: 1; color: var(--w-text); }
+  .widget .price-unit { font-size: 8px; font-weight: 500; line-height: 1; color: var(--w-muted); }
+  .widget .price-delta { font-size: 9px; font-weight: 600; line-height: 1; margin-left: auto; padding: 2px 5px; border-radius: 999px; }
+  .widget .price-delta.up   { color: var(--w-ok);  background: var(--w-ok-bg); }
+  .widget .price-delta.down { color: var(--w-bad); background: var(--w-bad-bg); }
+  .widget .price-card .sparkline { height: 24px; margin: -2px 0; }
+
+  .widget .alert-card {
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.08), rgba(185, 28, 28, 0.02));
+    border: 1px solid rgba(185, 28, 28, 0.25); border-radius: 11px; padding: 8px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .widget .alert-head {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 8.5px; font-weight: 700; line-height: 1; letter-spacing: 1.1px; text-transform: uppercase; color: var(--w-bad);
+  }
+  .widget .alert-head .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--w-bad);
+    box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55);
+    animation: alert-pulse 1.6s ease-out infinite;
+  }
+  @keyframes alert-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
+    80% { box-shadow: 0 0 0 10px rgba(185, 28, 28, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+  }
+
+  .widget .timeline { display: flex; flex-direction: column; gap: 2px; background: var(--w-surface); border-radius: 9px; padding: 2px 10px; }
+  .widget .timeline-item { display: flex; gap: 9px; align-items: flex-start; padding: 7px 2px; border-bottom: 1px solid var(--w-line); }
+  .widget .timeline-item:last-child { border-bottom: 0; }
+  .widget .timeline-time { font-size: 10px; font-weight: 700; line-height: 1; color: var(--w-ai); min-width: 38px; padding-top: 1px; }
+  .widget .timeline-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .widget .timeline-title { font-size: 10.5px; font-weight: 600; line-height: 1.2; color: var(--w-text); }
+  .widget .timeline-meta { font-size: 9px; font-weight: 400; line-height: 1.3; color: var(--w-muted); display: flex; gap: 5px; }
+  .widget .timeline-tag {
+    flex: none; font-size: 8px; font-weight: 600; line-height: 1; letter-spacing: 0.4px; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 999px; background: var(--w-surface); color: var(--w-muted);
+    border: 1px solid var(--w-line);
+  }
+
+  .widget .farm-card { display: flex; gap: 9px; padding: 8px 10px; background: var(--w-surface); border-radius: 9px; }
+  .widget .farm-avatar {
+    width: 40px; height: 40px; border-radius: 9px;
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    display: grid; place-items: center; font-size: 18px; flex: none;
+    color: #fff;
+  }
+  .widget .farm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .widget .farm-name { font-size: 11px; font-weight: 600; line-height: 1.2; color: var(--w-text); }
+  .widget .farm-meta { font-size: 9.5px; font-weight: 400; line-height: 1.3; color: var(--w-muted); }
+  .widget .farm-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 2px; }
+
+  .widget .donut-widget { display: flex; align-items: center; gap: 12px; background: var(--w-surface); border-radius: 9px; padding: 10px; }
+  .widget .donut-chart { width: 92px; height: 92px; flex: none; position: relative; }
+  .widget .donut-chart svg { width: 100%; height: 100%; display: block; }
+  .widget .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
+  .widget .donut-center .center-value { font-size: 15px; font-weight: 700; line-height: 1; color: var(--w-text); }
+  .widget .donut-center .center-label { font-size: 7.5px; font-weight: 600; line-height: 1; color: var(--w-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .widget .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 10px; font-weight: 500; line-height: 1; }
+  .widget .donut-legend-item { display: flex; align-items: center; gap: 6px; }
+  .widget .donut-legend-item .ll-dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+  .widget .donut-legend-item .ll-label { flex: 1; color: var(--w-muted); font-size: 9.5px; }
+  .widget .donut-legend-item .ll-value { font-weight: 600; color: var(--w-text); font-size: 10px; }
+
+  .widget .bar-chart-shell { background: var(--w-surface); border-radius: 9px; padding: 10px 10px 6px; }
+  .widget .bar-chart { width: 100%; height: 104px; display: block; }
+
+  .widget .advisory-card { background: var(--w-surface); border-radius: 9px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+  .widget .advisory-chan { display: flex; gap: 4px; flex-wrap: wrap; }
+  .widget .advisory-chan .chan {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 9px; font-weight: 500; line-height: 1; padding: 3px 7px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.05); color: var(--w-muted); border: 1px solid var(--w-line);
+  }
+  .widget .advisory-chan .chan.on { color: var(--w-ai); border-color: rgba(124, 58, 237, 0.3); background: var(--w-ai-bg); }
+  .widget .reach-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 999px;
+    background: var(--w-info-bg); color: var(--w-info); align-self: flex-start;
+  }
+
+  /* Text utility colors inside widgets */
+  .widget .text-ok   { color: var(--w-ok); }
+  .widget .text-warn { color: var(--w-warn); }
+  .widget .text-bad  { color: var(--w-bad); }
+  .widget .text-info { color: var(--w-info); }
+
+  /* ===== Typing indicator (shows briefly before each widget appears) ===== */
+  .typing-indicator {
+    align-self: flex-start;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 999px;
+    padding: 10px 14px;
+    display: inline-flex; gap: 4px;
+    animation: w-in .25s cubic-bezier(.2, .7, .3, 1);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  }
+  .typing-indicator span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #94a3b8;
+    animation: typing-bounce 1.3s ease-in-out infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30%           { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* ===== Theme toggle + history buttons in header ===== */
+  .app-header .header-actions {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .app-header .header-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--muted); cursor: pointer;
+    display: grid; place-items: center;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .app-header .header-btn:hover { color: var(--text); border-color: rgba(167,139,250,.35); }
+
+  /* ===== History panel (slide-in from right) ===== */
+  .history-panel {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    width: 86%; max-width: 340px;
+    background: var(--phone-bg);
+    border-left: 1px solid var(--line);
+    box-shadow: -8px 0 24px rgba(0,0,0,.30);
+    z-index: 30;
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform .35s cubic-bezier(.2, .7, .3, 1);
+  }
+  .history-panel.open { transform: translateX(0); }
+  .history-panel .history-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 16px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .history-panel .history-head h2 {
+    margin: 0; font-size: 14px; font-weight: 600; line-height: 1; color: var(--text);
+    letter-spacing: 0.3px;
+  }
+  .history-close {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
+    cursor: pointer; display: grid; place-items: center;
+    font-size: 16px;
+  }
+  .history-list {
+    flex: 1; overflow-y: auto;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .history-list:empty::after {
+    content: 'No conversation yet.';
+    display: block; text-align: center; color: var(--muted);
+    font-size: 12px; font-weight: 500; line-height: 1.5;
+    padding: 40px 20px;
+  }
+  .history-item {
+    background: #ffffff; color: #0f172a;
+    border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px;
+    padding: 10px 12px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px;
+    text-align: left; font-family: inherit;
+    transition: border-color .15s, transform .1s;
+  }
+  .history-item:hover { border-color: rgba(167,139,250,.5); }
+  .history-item:active { transform: scale(0.98); }
+  .history-item .h-row { display: flex; align-items: center; justify-content: space-between; }
+  .history-item .h-widget { font-size: 11px; font-weight: 600; line-height: 1; color: #7c3aed; letter-spacing: 0.3px; text-transform: uppercase; }
+  .history-item .h-time   { font-size: 10px; font-weight: 500; line-height: 1; color: #64748b; }
+  .history-item .h-user   { font-size: 12.5px; font-weight: 400; line-height: 1.4; color: #334155; }
+  .history-scrim {
+    position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 29;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+  }
+  .history-scrim.open { opacity: 1; pointer-events: auto; }
+
+  /* ===== Light-theme adjustments (scoped to the phone frame) ===== */
+  :root[data-theme="light"] .input-bar {
+    background:
+      radial-gradient(ellipse 110% 180% at 50% 100%, rgba(124, 58, 237, 0.14) 0%, rgba(167, 139, 250, 0.04) 35%, transparent 65%),
+      linear-gradient(180deg, transparent 0%, rgba(246, 247, 251, 0.6) 40%, var(--phone-bg) 100%);
+    border-top: 1px solid rgba(15, 23, 42, 0.10);
+  }
+  :root[data-theme="light"] .talk-btn {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.18), rgba(236, 72, 153, 0.08));
+    border: 1px solid rgba(124, 58, 237, 0.45);
+    color: #5b21b6;
+    box-shadow: 0 5px 16px rgba(124, 58, 237, 0.14);
+  }
+  :root[data-theme="light"] .talk-btn.recording {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.30), rgba(167, 139, 250, 0.22));
+    border-color: rgba(124, 58, 237, 0.75);
+    color: #ffffff;
+    box-shadow:
+      0 5px 18px rgba(124, 58, 237, calc(0.22 + var(--voice-level) * 0.20)),
+      0 0 calc(10px + var(--voice-level) * 24px) rgba(167, 139, 250, calc(0.14 + var(--voice-level) * 0.20)),
+      0 0 calc(16px + var(--voice-level) * 32px) rgba(236, 72, 153, calc(0.04 + var(--voice-level) * 0.12));
+  }
+  /* Hide the dark-bg mini bars in light theme (mix-blend-mode: lighten only works on dark) */
+  :root[data-theme="light"] .talk-btn .talk-bars { display: none; }
+
+  :root[data-theme="light"] .mode-btn {
+    background: rgba(124, 58, 237, 0.08);
+    border-color: rgba(124, 58, 237, 0.30);
+    color: #5b21b6;
+  }
+  :root[data-theme="light"] .mode-btn:hover {
+    background: rgba(124, 58, 237, 0.16);
+    border-color: rgba(124, 58, 237, 0.55);
+    color: #4c1d95;
+  }
+  :root[data-theme="light"] .text-input {
+    background: rgba(255,255,255,0.75);
+    border-color: rgba(124, 58, 237, 0.30);
+    color: #1e1b4b;
+  }
+  :root[data-theme="light"] .text-input::placeholder { color: rgba(30, 27, 75, 0.5); }
+  :root[data-theme="light"] .text-input:focus {
+    border-color: rgba(124, 58, 237, 0.60);
+    background: #ffffff;
+  }
+
+  /* Orb aura — darker, more saturated so it shows on light phone bg */
+  :root[data-theme="light"] .orb-aura {
+    background: radial-gradient(circle,
+      rgba(124, 58, 237, calc(0.18 + var(--voice-level) * 0.28)) 0%,
+      rgba(236, 72, 153, calc(0.04 + var(--voice-level) * 0.12)) 32%,
+      rgba(99, 102, 241, calc(0.03 + var(--voice-level) * 0.10)) 55%,
+      transparent 72%);
+  }
+
+  /* Ambient glows adjusted for the light phone interior */
+  :root[data-theme="light"] .bg-glow-a {
+    background: radial-gradient(circle,
+      rgba(124, 58, 237, 0.22) 0%,
+      rgba(236, 72, 153, 0.10) 28%,
+      transparent 60%);
+    opacity: calc(0.35 + var(--voice-level) * 0.25);
+  }
+  :root[data-theme="light"] .bg-glow-b {
+    background: radial-gradient(circle,
+      rgba(139, 92, 246, 0.16) 0%,
+      rgba(99, 102, 241, 0.08) 32%,
+      transparent 65%);
+    opacity: calc(0.28 + var(--voice-level) * 0.22);
+  }
+  /* Star particles don't show on a light bg — hide them */
+  :root[data-theme="light"] .bg-stars { display: none; }
+
+  /* Status-text colour tuned for the light phone bg */
+  :root[data-theme="light"] .stage.is-listening .status-text { color: #1d4ed8; }
+  :root[data-theme="light"] .stage.is-speaking  .status-text { color: #6d28d9; }
+
+  /* Typing indicator switches palette with theme */
+  :root[data-theme="light"] .typing-indicator {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  }
+  .typing-indicator {
+    background: #162338;
+    border: 1px solid rgba(167, 139, 250, 0.20);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.30);
+  }
+  :root[data-theme="light"] .typing-indicator span { background: #94a3b8; }
+  .typing-indicator span { background: #8b95b5; }
+
+  .demo-badge {
+    position: fixed; top: 12px; left: 12px; z-index: 100;
+    background: var(--surface); border: 1px solid var(--line);
+    color: var(--muted); font-size: 10px; font-weight: 500; line-height: 1;
+    padding: 6px 10px; border-radius: 999px;
+    letter-spacing: 1px; text-transform: uppercase;
+    pointer-events: none;
+  }
+  @media (max-width: 440px) { .demo-badge { display: none; } }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="demo-badge">Prototype · Voice-driven</div>
+
+<aside class="cheatsheet" aria-label="Voice command examples">
+  <h2>Try saying…</h2>
+  <p class="cs-sub">Hold the Tap-to-talk button (or use the keyboard icon to type) and say one of these.</p>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">🌤</span> Field conditions</div>
+    <ul class="cs-list">
+      <li class="cs-item">"What's the weather today?"</li>
+      <li class="cs-item">"Any frost warnings?"</li>
+      <li class="cs-item">"How is groundwater?"</li>
+      <li class="cs-item">"Show water allocation"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">🌾</span> Crops &amp; pests</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Any pest alerts?"</li>
+      <li class="cs-item">"Locust outbreak"</li>
+      <li class="cs-item">"Compare crop yields"</li>
+      <li class="cs-item">"Market prices"</li>
+      <li class="cs-item">"Onion price"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">📋</span> My day</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Brief me"</li>
+      <li class="cs-item">"What do I have today?"</li>
+      <li class="cs-item">"Show inspections"</li>
+      <li class="cs-item">"Show subsidies"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">📣</span> Actions</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Draft an advisory"</li>
+      <li class="cs-item">"Delegate to Ahmed"</li>
+      <li class="cs-item">"Return it" / "Reject"</li>
+      <li class="cs-item">"Approve it" / "Yes"</li>
+      <li class="cs-item">"Cancel" / "Never mind"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">🧠</span> About you</div>
+    <ul class="cs-list">
+      <li class="cs-item">"What have you learned?"</li>
+      <li class="cs-item">"My preferences"</li>
+    </ul>
+  </div>
+
+  <p class="cs-note">
+    <b>Tip:</b> click any phrase above to send it — great for demos without speaking out loud.
+  </p>
+</aside>
+
+<div class="phone" role="application" aria-label="AI Minister mobile companion prototype">
+  <div class="scr">
+
+    <!-- Ambient background layer — glows + particles, behind all content -->
+    <div class="bg-layer" aria-hidden="true">
+      <div class="bg-glow bg-glow-a"></div>
+      <div class="bg-glow bg-glow-b"></div>
+      <div class="bg-stars"></div>
+    </div>
+
+    <div class="status-bar" aria-hidden="true">
+      <span>9:41</span>
+      <span class="right">•••• 5G 100%</span>
+    </div>
+
+    <header class="app-header">
+      <div class="heading">
+        <div class="eyebrow">Agriculture · Field Ops</div>
+        <div class="title">Good morning, Fatma</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="header-btn" id="historyBtn" aria-label="Conversation history">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <button type="button" class="header-btn" id="themeBtn" aria-label="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <div class="avatar" aria-label="Fatma Al Balushi">FB</div>
+      </div>
+    </header>
+
+    <!-- Main stage: orb centered vertically, widget canvas floats up from bottom -->
+    <div class="stage">
+      <div class="orb-area">
+        <div class="orb-box">
+          <div class="companion-orb" id="orb" aria-label="Companion orb">
+            <div class="orb-aura" aria-hidden="true"></div>
+            <canvas id="orbCanvas" aria-hidden="true"></canvas>
+          </div>
+          <div class="status-text" id="statusText" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="canvas" id="canvas" role="log" aria-live="polite" aria-label="Conversation">
+        <!-- Widgets will be appended here as the demo progresses -->
+      </div>
+    </div>
+
+    <div class="input-bar" id="inputBar">
+      <!-- Voice mode: keyboard icon (switch to text) + big talk button -->
+      <button type="button" class="mode-btn voice-only" id="toKeyboardBtn" aria-label="Switch to keyboard input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="6" width="19" height="12" rx="2"></rect>
+          <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"></path>
+        </svg>
+      </button>
+      <button type="button" class="talk-btn voice-only" id="talkBtn" aria-label="Press and hold to talk">
+        <canvas class="talk-bars" id="miniBars" aria-hidden="true"></canvas>
+        <span class="talk-label">Tap to talk</span>
+      </button>
+
+      <!-- Typing mode: text input + mic icon (switch back to voice) -->
+      <input type="text" class="text-input typing-only" id="textInput" placeholder="Type a message…" autocomplete="off" />
+      <button type="button" class="mode-btn typing-only" id="toVoiceBtn" aria-label="Switch to voice input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- History slide-in panel + scrim -->
+    <div class="history-scrim" id="historyScrim" aria-hidden="true"></div>
+    <aside class="history-panel" id="historyPanel" aria-hidden="true">
+      <div class="history-head">
+        <h2>Recent conversations</h2>
+        <button type="button" class="history-close" id="historyClose" aria-label="Close history">×</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </aside>
+
+  </div>
+</div>
+
+
+<script>
+/* Companion orb
+   A glass sphere rendered per pixel in WebGL, with the original three-band bar animation
+   living inside it. No libraries.
+
+   Control it from your app:
+     CompanionOrb.setState('idle' | 'listening' | 'thinking')
+     CompanionOrb.setLevel(0..1)   live voice loudness while listening; pass null to go back to the built-in motion
+   Adding the class "listening", "speaking" or "thinking" to #orb works too. */
+window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
+  'use strict';
+  if (!wrap || !canvas) return null;
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function lerp(a, b, n) { return a + (b - a) * n; }
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+  /* ------------------------------------------------------------------ */
+  /* State                                                               */
+  /* ------------------------------------------------------------------ */
+  var state = 'idle';
+  var energy = 0.18, thinkBlend = 0, idleBlend = 1, t = 0;
+  // Orb body gradient (4 stops) + warm/cool reflections. All in linear light space, fed to shader uniforms.
+  // Defaults: A=#091e4e, C=#0e2d55, D=#0a3e23, B=#054a1c; reflections WARM=#ecc58b, COOL=#b6d2ff.
+  var orbColorA = new Float32Array([0.00273, 0.01215, 0.07451]);
+  var orbColorC = new Float32Array([0.00602, 0.02751, 0.09653]);
+  var orbColorD = new Float32Array([0.00303, 0.05106, 0.02015]);
+  var orbColorB = new Float32Array([0.00074, 0.07076, 0.01444]);
+  var reflWarm  = new Float32Array([0.8434, 0.5668, 0.2632]);
+  var reflCool  = new Float32Array([0.4762, 0.6524, 1.0000]);
+  var bandPhases = [0, 0, 0];
+  var breathPhase = 0, breath = 0, flow = 0;
+  var level = 0, liveLevel = null, voiceClock = 0;
+  var tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, pointerSeen = 0;
+
+  var LABELS = { idle: 'Field companion, dormant', listening: 'Field companion, sensing', thinking: 'Field companion, forecasting' };
+  function effectiveState() {
+    var c = wrap.classList;
+    if (c.contains('listening') || c.contains('speaking')) return 'listening';
+    if (c.contains('thinking')) return 'thinking';
+    return state;
+  }
+  function setState(next) {
+    if (next !== 'idle' && next !== 'listening' && next !== 'thinking') return;
+    state = next;
+    wrap.dataset.state = next;
+    wrap.setAttribute('aria-label', LABELS[next]);
+    wrap.dispatchEvent(new CustomEvent('orb-state', { detail: next, bubbles: true }));
+    if (reduced) settleAndDraw();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The bars, drawn exactly as before, into an off-screen canvas        */
+  /* that the sphere then shows through its glass                        */
+  /* ------------------------------------------------------------------ */
+  var BW = 256, BH = 256;
+  var bars = document.createElement('canvas'); bars.width = BW; bars.height = BH;
+  var ctx = bars.getContext('2d');
+  var BLUR = BW / 332;
+
+  // v3-agri: one base colour per band. Each bar gets a vertical dark→light→dark gradient derived from this base.
+  //   Top    — Green  #52d14f  (canopy / growth)
+  //   Middle — Orange #ff8c3a  (sun / harvest)
+  //   Bottom — Blue   #4a9eff  (water / sky)
+  var BANDS = [
+    { y: .33, amp: [.055, .010], freq: 1.05, thick: [.11, .014], off: .3,  baseColor: [82, 209, 79] },
+    { y: .50, amp: [.07, .016],  freq: 1.18, thick: [.145, .02], off: 1.35, baseColor: [255, 140, 58] },
+    { y: .67, amp: [.058, .012], freq: .98,  thick: [.118, .015], off: 2.2, baseColor: [74, 158, 255] }
+  ];
+
+  function drawBarBand(band, phase, calm, voice) {
+    var W = BW, H = BH;
+    var yBase = H * band.y;
+    var amp = H * (band.amp[0] + energy * band.amp[1]) * voice;
+    var thickness = H * (band.thick[0] + energy * band.thick[1]) * calm;
+    var bc = band.baseColor;
+    // helpers: multiply the base colour (darker shades), or push it toward white (lighter shade)
+    function shade(mult, a) {
+      return 'rgba(' + Math.round(bc[0] * mult) + ',' + Math.round(bc[1] * mult) + ',' + Math.round(bc[2] * mult) + ',' + a + ')';
+    }
+    function highlight(k, a) {
+      return 'rgba(' + Math.round(bc[0] + (255 - bc[0]) * k) + ',' + Math.round(bc[1] + (255 - bc[1]) * k) + ',' + Math.round(bc[2] + (255 - bc[2]) * k) + ',' + a + ')';
+    }
+    var barW = Math.max(2, Math.round(W / 34));
+    var gap = Math.max(1, Math.round(barW * .38));
+    var count = Math.ceil(W / (barW + gap)) + 2;
+    ctx.save();
+    ctx.shadowBlur = (2 + energy * 3) * BLUR;
+    ctx.shadowColor = shade(1.0, 1);
+    // Lower base alpha than before (.55↔.68 vs old .72↔.88) so overlapping bands mix colours
+    // additively without clipping to white in the overlap zones.
+    var baseAlpha = lerp(.55, .68, clamp01((energy - .18) / .4));
+    for (var i = 0; i < count; i++) {
+      var x = i * (barW + gap) - barW, center = x + barW / 2, u = center / W;
+      var uc = Math.max(0, Math.min(1, u));
+      // all three bands share their left and right origins and open out toward the middle
+      var edgeToCenter = Math.sin(Math.PI * uc);
+      var envelope = .14 + .86 * Math.pow(edgeToCenter, 1.14);
+      var waveListen = Math.sin(u * Math.PI * 2 * band.freq - phase + band.off) * amp * envelope;
+      var micro = Math.sin(t * 5.2 + i * .52) * amp * .14 * energy + Math.sin(t * 2.4 + i * .19) * amp * .08;
+      var listenHeight = Math.max(2.5, (thickness + Math.abs(waveListen) + Math.abs(micro) + energy * 5 * BLUR) * envelope);
+      // v2 thinking: ALL bars share one synchronous beat — no per-bar wave motion, no directional pulse.
+      // Faster cadence than idle so it reads as "working," not another resting rhythm.
+      var syncBeat = .5 + .5 * Math.sin(t * 2.70);
+      var waveThink = 0;
+      var thinkHeight = Math.max(2.5, (thickness * .55 + amp * (.20 + syncBeat * 1.70)) * envelope);
+      // v2 idle: bars at rest — no horizontal wave, slow synchronous breath-driven pulse. Reads as "sleeping / waiting."
+      var breath01 = breath * 0.5 + 0.5;
+      var waveIdle = 0;
+      var idleHeight = Math.max(2.5, thickness * (0.28 + 0.38 * breath01) * envelope);
+      // Blend across the three rhythms. idleBlend wins when idle is active, else listen↔think.
+      var activeWave = lerp(waveListen, waveThink, thinkBlend);
+      var activeH = lerp(listenHeight, thinkHeight, thinkBlend);
+      var wave = lerp(activeWave, waveIdle, idleBlend);
+      var barH = lerp(activeH, idleHeight, idleBlend);
+      var separation = Math.pow(edgeToCenter, 1.18);
+      var centerY = H * .5 + (yBase - H * .5) * separation * lerp(.86, 1, calm) + wave;
+      var y = centerY - barH / 2, r = Math.min(barW / 2, barH / 2);
+      // horizontal fade at the band's left/right ends — sharper rise, softer falloff so most bars are full brightness
+      var hFade = Math.min(1, Math.sin(Math.PI * uc) * 1.35);
+      if (hFade <= 0) continue;
+      // per-bar vertical gradient: subtle dark → full base → dark. Same hue throughout — no white push.
+      var vgrad = ctx.createLinearGradient(0, y, 0, y + barH);
+      vgrad.addColorStop(0,    shade(0.48, 0.90));
+      vgrad.addColorStop(0.50, shade(1.00, 1.00));
+      vgrad.addColorStop(1,    shade(0.48, 0.90));
+      ctx.fillStyle = vgrad;
+      ctx.globalAlpha = baseAlpha * hFade;
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + barW, y, x + barW, y + barH, r);
+      ctx.arcTo(x + barW, y + barH, x, y + barH, r);
+      ctx.arcTo(x, y + barH, x, y, r);
+      ctx.arcTo(x, y, x + barW, y, r); ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // v2: shared three-bar silhouette for all states.
+  //   idle     — small bars, no horizontal wave, synchronous breath-driven pulse
+  //   listening — current voice-reactive sine waves
+  //   thinking  — bars grow/shrink in perfect unison on a deliberate beat
+  // v3-agri: 'lighter' (additive) blend so bars overlap and mix colour at the edges
+  // — reference image has that soft pink-on-purple glow where bands intersect.
+  // Per-band alpha is kept low so the overlap doesn't saturate to white.
+  function drawBars() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, BW, BH);
+    ctx.globalCompositeOperation = 'lighter';
+    var wake = clamp01((energy - .18) / .5);
+    var calm = lerp(.50 + .07 * breath, 1, wake);
+    var voice = 1 + (1 - thinkBlend) * wake * (level - .20) * 1.8;
+    for (var b = 0; b < 3; b++) drawBarBand(BANDS[b], bandPhases[b], calm, voice);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* WebGL                                                               */
+  /* ------------------------------------------------------------------ */
+  var gl = null;
+  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }) ||
+             canvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (e) {}
+
+  var VERT = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
+
+  var FRAG = [
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
+    'precision mediump float;',
+    '#endif',
+    'uniform vec2 uRes;',
+    'uniform float uT, uEnergy, uThink, uIdle, uBreath, uLevel, uFlow;',
+    'uniform vec3 uOrbA, uOrbB, uOrbC, uOrbD;',
+    'uniform vec3 uReflWarm, uReflCool;',
+    'uniform vec2 uTilt;',
+    'uniform sampler2D uBars;',
+    '',
+    'const float ORB = 0.70;',          // share of the canvas the sphere fills; the rest is for the glow
+    // your palette, in linear light
+    // v3-agri: NAVY0..INDIGO are repurposed as a dark-forest green progression.
+    // Deep forest night → forest → leaf → moss. No brown. Names kept so the rest of the shader is unchanged.
+    'const vec3 NAVY0  = vec3(0.0003, 0.0022, 0.0004);',  // #060a06  deep forest night
+    'const vec3 NAVY1  = vec3(0.0024, 0.0146, 0.0022);',  // #0e200e  dark forest
+    'const vec3 NAVY2  = vec3(0.0108, 0.0570, 0.0096);',  // #194419  leaf shadow
+    'const vec3 INDIGO = vec3(0.0282, 0.1332, 0.0247);',  // #2d6a2d  moss
+    'const vec3 BLUE   = vec3(0.0446, 0.1511, 1.0);',     // #3e6cff  (unused in v3-agri)
+    'const vec3 VIOLET = vec3(0.2084, 0.0564, 1.0);',     // #7d45ff  (unused in v3-agri)
+    // PINK repurposed as warm sun gold — lamps() uses it as a rim highlight colour
+    'const vec3 PINK   = vec3(0.7340, 0.4851, 0.1392);',  // #e0b667  sun gold
+    // CYAN repurposed as a slightly fresher sky-blue for the cool rim counter-point
+    'const vec3 CYAN   = vec3(0.3005, 0.6584, 0.9473);',  // #96c6ea  dawn sky
+    'const vec3 WARM   = vec3(0.8434, 0.5668, 0.2632);',  // #ecc58b  warm sun
+    'const vec3 HAZE   = vec3(0.0119, 0.0939, 1.0);',     // #2257ff  (unused in v3-agri)
+    'const vec3 SCAN   = vec3(0.4762, 0.6524, 1.0);',     // #b6d2ff  soft sky
+    '',
+    'vec3 pal(float x){',               // the film colour cycles through blue, violet, pink, cyan and nothing else
+    '  x = fract(x) * 4.0; float i = floor(x); float f = smoothstep(0.0, 1.0, x - i);',
+    '  vec3 a = i < 1.0 ? BLUE : i < 2.0 ? VIOLET : i < 3.0 ? PINK : CYAN;',
+    '  vec3 b = i < 1.0 ? VIOLET : i < 2.0 ? PINK : i < 3.0 ? CYAN : BLUE;',
+    '  return mix(a, b, f);',
+    '}',
+    'vec3 lightFor(vec2 sp){',          // the direction a light must sit in to show up at this spot on the sphere
+    '  float z = sqrt(max(0.0, 1.0 - dot(sp, sp)));',
+    '  return reflect(vec3(0.0, 0.0, -1.0), vec3(sp, z));',
+    '}',
+    'vec3 room(vec3 r){',               // the surroundings the glass reflects: bright above, a dark horizon, a cool floor
+    '  vec3 c = mix(NAVY1 * 0.35, INDIGO * 0.9, smoothstep(-0.05, 0.45, r.y));',
+    '  c = mix(c, mix(VIOLET, PINK, 0.6) * 1.15, smoothstep(0.40, 1.0, r.y) * 0.85);',
+    '  float fl = smoothstep(-0.12, -0.95, r.y);',
+    '  c = mix(c, mix(INDIGO, BLUE, 0.55 + 0.45 * r.x) * 0.95, fl * 0.85);',
+    '  c += CYAN * 0.55 * fl * fl * smoothstep(0.0, 0.9, r.x) + WARM * 0.16 * fl * fl * smoothstep(0.35, 1.0, r.x);',
+    '  return c;',
+    '}',
+    'vec3 lamps(vec3 r, vec3 lKey, vec3 lPink, vec3 lCyan, vec3 lGlint){',   // and the lights in it
+    '  float k = max(0.0, dot(r, lKey));',
+    '  vec3 c = mix(vec3(1.0), uReflWarm, 0.62) * (pow(k, 4.0) * 0.50 + pow(k, 20.0) * 1.25) + vec3(1.0) * pow(k, 110.0) * 1.3;',
+    '  float p = max(0.0, dot(r, lPink));',
+    '  c += uReflWarm * pow(p, 46.0) * 2.4 + vec3(1.0) * pow(p, 380.0) * 6.0;',
+    '  float q = max(0.0, dot(r, lCyan));',
+    '  c += mix(uReflCool, vec3(0.30, 1.0, 0.78), 0.32) * (pow(q, 12.0) * 0.75 + pow(q, 60.0) * 0.5);',
+    '  float g = max(0.0, dot(r, lGlint));',
+    '  c += vec3(1.0) * pow(g, 120.0) * 0.45;',
+    '  return c;',
+    '}',
+    'vec3 barTex(vec2 uv, float bias){ return pow(texture2D(uBars, uv, bias).rgb, vec3(2.2)); }',
+    '',
+    'void main(){',
+    '  float mn = min(uRes.x, uRes.y);',
+    '  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * mn);',
+    '  float b01 = uBreath * 0.5 + 0.5;',
+    '',
+    // --- silhouette: breathes, swells with the voice, never a perfectly rigid circle
+    '  float scale = ORB * (1.0 + 0.012 * uBreath + 0.018 * uLevel);',
+    '  vec2 s = p / scale;',
+    '  float ang = atan(s.y, s.x);',
+    '  float wob = 1.0 + (0.0020 + 0.0035 * uEnergy) * sin(2.0 * ang + uT * 0.9)',
+    '                  + (0.0012 + 0.0060 * uLevel) * sin(3.0 * ang - uT * 1.7 + 1.0);',
+    '  s /= wob;',
+    '  float r = length(s);',
+    '  float aa = 2.0 / (mn * scale);',
+    '  float mask = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);',
+    '',
+    // --- tight edge glow, no broad outer gradient
+    '  float d = max(r - 1.0, 0.0);',
+    '  float halo = exp(-d * 28.0) * 0.55;',
+    '  halo *= (0.28 + 0.40 * uEnergy + 0.22 * uLevel) * (1.0 - smoothstep(0.50, 1.0, length(p)));',
+    // v3-agri: halo drifts between leaf-green and warm amber
+    '  vec3 haloCol = mix(vec3(0.17, 0.45, 0.19), vec3(0.76, 0.56, 0.17), 0.40 + 0.30 * sin(ang + uFlow * 0.6) + 0.25 * uThink);',
+    '',
+    '  vec3 col = vec3(0.0);',
+    '  if (r < 1.0 + aa) {',
+    '    float rr = min(r, 0.9995);',
+    '    vec2 sc = s * (rr / max(r, 1e-5));',
+    '    float z = sqrt(1.0 - rr * rr);',
+    '    vec3 n = vec3(sc, z);',
+    '',
+    // --- lights (for the surface shine) — drift visibly so reflections feel alive
+    '    vec2 dr = vec2(sin(uT * 0.36), cos(uT * 0.31)) * 0.11 - uTilt * 0.08;',
+    '    vec3 lKey  = lightFor(vec2(-0.62, 0.50) + dr);',
+    '    vec3 lPink = lightFor(vec2(0.50, 0.63) + dr * 1.6);',
+    '    vec3 lCyan = lightFor(vec2(0.40, 0.30) - dr * 1.3);',
+    '    vec3 lGlint = lightFor(vec2(-0.30, 0.02) + dr * 2.2);',
+    '',
+    // --- v3-agri body: blue→green diagonal gradient (matches the solid sphere reference)
+    // Lower-left = deep royal blue; upper-right = vivid emerald green.
+    // Only affects `inner` — the bar palette on top is untouched.
+    '    vec2 gradDir = vec2(0.9253, 0.3790);',                           // normalize(vec2(0.85, 0.35))
+    '    float gradT = clamp(dot(sc - uTilt * 0.08, gradDir) * 0.55 + 0.50, 0.0, 1.0);',
+    // v3-agri: 4-stop orb body gradient. A at gradT=0, C around .33, D around .67, B at gradT=1.
+    // All four are uniforms so the colour panel can tune them live.
+    '    vec3 inner = mix(uOrbA, uOrbC, smoothstep(0.0, 0.33, gradT));',
+    '    inner = mix(inner, uOrbD, smoothstep(0.33, 0.67, gradT));',
+    '    inner = mix(inner, uOrbB, smoothstep(0.67, 1.0, gradT));',
+    // tiny heart glow so the state transitions still breathe through the body — kept small so it never fights the base palette
+    '    float heart = exp(-dot(sc, sc) * 3.0);',
+    '    inner += mix(vec3(0.05, 0.28, 0.10), vec3(0.14, 0.22, 0.38), uThink) * heart * (0.025 + 0.08 * b01 + 0.05 * uEnergy);',
+    '',
+    // --- bars: drawn directly on the interior with a slight dome warp so they feel wrapped around the ball, no refraction into a second surface
+    '    const float B = 0.92;',
+    '    vec2 q = sc - uTilt * 0.06;',
+    '    vec2 qd = vec2(q.x, q.y) * mix(1.0, 1.08, 1.0 - z);',           // subtle vertical pinch near the rim
+    '    vec2 tuv = qd / (2.0 * B) + 0.5;',
+    '    vec3 bar = barTex(tuv, 0.0);',
+    '    vec3 bloom = barTex(tuv, 2.2) * 0.55 + barTex(tuv, 4.2) * 0.35;',
+    '',
+    // saturation nudge — not as aggressive as before so the pinks stay graceful
+    '    float barLum = dot(bar, vec3(0.299, 0.587, 0.114));',
+    '    bar = max(vec3(0.0), mix(vec3(barLum), bar, 1.45));',
+    '    bloom = max(vec3(0.0), mix(vec3(dot(bloom, vec3(0.299, 0.587, 0.114))), bloom, 1.25));',
+    '',
+    // (glint removed — it was tinting bar colour toward white)
+    // (scanlines removed for perf — were adding per-pixel sin+fract+step without much visual payoff)
+    '',
+    // --- form shade the INTERIOR first (so bars stay fully bright and keep their colour)
+    '    float NdotL = clamp(dot(n, normalize(vec3(-0.42, 0.60, 0.68))), 0.0, 1.0);',
+    '    inner *= 0.65 + 0.40 * NdotL;',
+    '',
+    // compose: shaded interior + flat vibrant bars + thin bloom (matched to v2's gentler glow level)
+    '    col = inner + bar * 1.15 + bloom * 0.28;',
+    '',
+    // --- sphere surface shine — ALL gated by fresnel so lighting lives at the rim only
+    '    float fres = 0.05 + 0.92 * pow(1.0 - n.z, 3.0);',
+    '    vec3 nr = normalize(n + 0.055 * vec3(sin(uT * 0.33), cos(uT * 0.27 + 0.6), 0.0));',
+    '    vec3 R = reflect(vec3(0.0, 0.0, -1.0), nr);',
+    // room reflection: only mixes in at the rim, never covers the centre
+    '    col = mix(col, room(R), fres * 0.50);',
+    // lamps: only at the rim (no base term)
+    '    col += lamps(R, lKey, lPink, lCyan, lGlint) * fres * 1.60;',
+    '',
+    // crisp specular hotspot — rim-biased (higher rr power) and dimmer so it does NOT burn out the bar centre
+    '    vec2 sn2 = normalize(sc + 1e-5);',
+    '    float hA = 0.55 * sin(uT * 0.25);',
+    '    vec2 keyDir = vec2(-0.78 * cos(hA) - 0.62 * sin(hA), -0.78 * sin(hA) + 0.62 * cos(hA));',
+    '    float kd = max(0.0, dot(sn2, keyDir));',
+    '    col += mix(uReflWarm, vec3(1.0), 0.40) * pow(kd, 3.0) * pow(rr, 11.0) * 0.55;',
+    '    col += vec3(1.0) * pow(kd, 40.0) * pow(rr, 7.0) * 0.55;',
+    '',
+    // cool rim light from underneath — tight rim-only
+    '    float uA = -0.35 * sin(uT * 0.22);',
+    '    vec2 rimDir = vec2(0.55 * cos(uA) + 0.83 * sin(uA), -0.55 * sin(uA) + -0.83 * cos(uA));',
+    '    float ud = max(0.0, dot(sn2, rimDir));',
+    // v3-agri: cool rim light uses uReflCool uniform so the colour panel can tune it live
+    '    col += uReflCool * pow(ud, 2.5) * pow(rr, 13.0) * 0.45;',
+    '',
+    // the very edge of the sphere darkens before it ends
+    '    col *= 1.0 - 0.40 * smoothstep(0.955, 1.0, rr) * (1.0 - 0.72 * max(kd, ud));',
+    '    col *= 1.0 + 0.06 * uBreath;',
+    '',
+    '  }',
+    '',
+    '  col = 1.0 - exp(-col * 1.25);',
+    '  col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.20);',
+    '  col = clamp(col, 0.0, 1.0); col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);',
+    '  col = pow(col, vec3(1.0 / 2.2));',
+    '  vec3 hc = pow(haloCol, vec3(1.0 / 2.2));',
+    '  float ha = clamp(halo, 0.0, 1.0) * (1.0 - mask);',
+    '  gl_FragColor = vec4(col * mask + hc * ha, mask + ha);',
+    '}'
+  ].join('\n');
+
+  var prog, loc = {}, tex;
+  function compile(type, src) {
+    var sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { throw new Error(gl.getShaderInfoLog(sh) || 'shader'); }
+    return sh;
+  }
+  function initGL() {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var a = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uT', 'uEnergy', 'uThink', 'uIdle', 'uBreath', 'uLevel', 'uFlow', 'uTilt', 'uBars', 'uOrbA', 'uOrbB', 'uOrbC', 'uOrbD', 'uReflWarm', 'uReflCool']
+      .forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
+    tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.uniform1i(loc.uBars, 0);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+  }
+
+  var fallback2d = null;
+  if (gl) { try { initGL(); } catch (e) { gl = null; } }
+  if (!gl) {                       // no WebGL: show the flat bars in a plain disc instead
+    wrap.classList.add('no-webgl');
+    fallback2d = canvas.getContext('2d');
+  }
+
+  var CW = 0, CH = 0;
+  function resize() {
+    // DPR capped at 1 — three small orbs on one page don't need Retina-level fragments.
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(2, Math.round(rect.width)), h = Math.max(2, Math.round(rect.height));
+    if (w !== CW || h !== CH) { CW = canvas.width = w; CH = canvas.height = h; if (gl) gl.viewport(0, 0, w, h); }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Animation                                                           */
+  /* ------------------------------------------------------------------ */
+  function breathCurve(x) {         // in for two fifths of the cycle, out for three fifths
+    x -= Math.floor(x);
+    var v = x < .42 ? .5 - .5 * Math.cos(Math.PI * x / .42) : .5 + .5 * Math.cos(Math.PI * (x - .42) / .58);
+    return v * 2 - 1;
+  }
+  function pretendVoice(c) {        // stand-in loudness with the rhythm of speech, used until setLevel() feeds real audio
+    var syll = Math.pow(.5 + .5 * Math.sin(c * 9.4 + 1.3 * Math.sin(c * 2.3)), 1.6);
+    var phrase = clamp01(.62 + .5 * Math.sin(c * 1.1 + .8 * Math.sin(c * .37)));
+    return clamp01(.12 + .88 * syll * phrase);
+  }
+
+  function update(dtMs) {
+    var mode = effectiveState();
+    var target = mode === 'listening' ? 1 : mode === 'thinking' ? .58 : .18;
+    energy += (target - energy) * Math.min(1, dtMs * .008);
+    thinkBlend += ((mode === 'thinking' ? 1 : 0) - thinkBlend) * Math.min(1, dtMs * .007);
+    idleBlend += ((mode === 'idle' ? 1 : 0) - idleBlend) * Math.min(1, dtMs * .007);
+    var rate = lerp(lerp(.75, 2.6, energy), 1.04, thinkBlend);
+    var el = dtMs / 1000;
+    t += el * rate;
+    // phases are integrated frame by frame, so a change of speed never runs a wave backwards
+    bandPhases[0] += el * rate * (1.8 + energy * .4);
+    bandPhases[1] += el * rate * (2.25 + energy * .6);
+    bandPhases[2] += el * rate * (1.95 + energy * .5);
+
+    var wake = clamp01((energy - .18) / .82);
+    breathPhase += el * lerp(.19, .30, wake);
+    breath = breathCurve(breathPhase) * lerp(1, .55, wake);
+    flow += el * (.22 + .55 * energy + .5 * thinkBlend);
+
+    var lt = 0;
+    if (mode === 'listening') {
+      if (liveLevel === null) { voiceClock += el; lt = pretendVoice(voiceClock); } else lt = liveLevel;
+    }
+    level += (lt - level) * Math.min(1, dtMs * (lt > level ? .09 : .022));
+
+    // lean toward the pointer; with no pointer about, wander a little, and circle slowly while thinking
+    pointerSeen = Math.max(0, pointerSeen - el);
+    var p = pointerSeen > 0 ? 1 : 0;
+    var wx = .07 * Math.sin(t * .31) + .16 * thinkBlend * Math.cos(t * .5);
+    var wy = .05 * Math.sin(t * .23 + 1) + .12 * thinkBlend * Math.sin(t * .5);
+    tiltX += (lerp(wx, aimX, p * (1 - .6 * thinkBlend)) - tiltX) * Math.min(1, dtMs * .004);
+    tiltY += (lerp(wy, aimY, p * (1 - .6 * thinkBlend)) - tiltY) * Math.min(1, dtMs * .004);
+  }
+
+  var clock = 0;
+  function render() {
+    resize();
+    drawBars();
+    if (!gl) {
+      fallback2d.clearRect(0, 0, CW, CH);
+      fallback2d.save(); fallback2d.beginPath(); fallback2d.arc(CW / 2, CH / 2, Math.min(CW, CH) / 2, 0, Math.PI * 2); fallback2d.clip();
+      fallback2d.globalCompositeOperation = 'lighter';
+      fallback2d.drawImage(bars, 0, 0, CW, CH); fallback2d.restore();
+      return;
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bars);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform2f(loc.uRes, CW, CH);
+    gl.uniform1f(loc.uT, clock);
+    gl.uniform1f(loc.uEnergy, energy);
+    gl.uniform1f(loc.uThink, thinkBlend);
+    gl.uniform1f(loc.uIdle, idleBlend);
+    gl.uniform3fv(loc.uOrbA, orbColorA);
+    gl.uniform3fv(loc.uOrbB, orbColorB);
+    gl.uniform3fv(loc.uOrbC, orbColorC);
+    gl.uniform3fv(loc.uOrbD, orbColorD);
+    gl.uniform3fv(loc.uReflWarm, reflWarm);
+    gl.uniform3fv(loc.uReflCool, reflCool);
+    gl.uniform1f(loc.uBreath, breath);
+    gl.uniform1f(loc.uLevel, level);
+    gl.uniform1f(loc.uFlow, flow);
+    gl.uniform2f(loc.uTilt, tiltX, tiltY);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  var last = 0, raf = 0, running = false, onScreen = true;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(40, now - last || 16); last = now;
+    clock += dt / 1000;
+    update(dt);
+    render();
+  }
+  function setRunning(on) {
+    if (reduced) on = false;
+    if (on === running) return; running = on;
+    if (on) { last = performance.now(); raf = requestAnimationFrame(frame); } else cancelAnimationFrame(raf);
+  }
+  function settleAndDraw() {        // reduced motion: jump straight to the new state and hold one still frame
+    for (var i = 0; i < 60; i++) update(33);
+    render();
+  }
+
+  window.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') return;
+    var rect = canvas.getBoundingClientRect();
+    var dx = (e.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width, 1);
+    var dy = (e.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 1);
+    aimX = Math.max(-.30, Math.min(.30, dx * .32));
+    aimY = Math.max(-.24, Math.min(.24, -dy * .28));
+    pointerSeen = 4;
+  }, { passive: true });
+
+  document.addEventListener('visibilitychange', function () { setRunning(!document.hidden && onScreen); });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; setRunning(onScreen && !document.hidden); }).observe(wrap);
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!running) render(); }).observe(wrap);
+  new MutationObserver(function () { if (reduced) settleAndDraw(); }).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setRunning(false); });
+  canvas.addEventListener('webglcontextrestored', function () { try { initGL(); CW = CH = 0; setRunning(true); } catch (e) {} });
+
+  var api = {
+    setState: setState,
+    getState: function () { return effectiveState(); },
+    setLevel: function (v) { liveLevel = (v === null || v === undefined) ? null : clamp01(+v || 0); },
+    // Live-tuning hooks for the colour panel. Values must already be in linear-light space.
+    setOrbA: function (rgbLinear) { orbColorA[0] = rgbLinear[0]; orbColorA[1] = rgbLinear[1]; orbColorA[2] = rgbLinear[2]; if (!running) render(); },
+    setOrbB: function (rgbLinear) { orbColorB[0] = rgbLinear[0]; orbColorB[1] = rgbLinear[1]; orbColorB[2] = rgbLinear[2]; if (!running) render(); },
+    setOrbC: function (rgbLinear) { orbColorC[0] = rgbLinear[0]; orbColorC[1] = rgbLinear[1]; orbColorC[2] = rgbLinear[2]; if (!running) render(); },
+    setOrbD: function (rgbLinear) { orbColorD[0] = rgbLinear[0]; orbColorD[1] = rgbLinear[1]; orbColorD[2] = rgbLinear[2]; if (!running) render(); },
+    setReflWarm: function (rgbLinear) { reflWarm[0] = rgbLinear[0]; reflWarm[1] = rgbLinear[1]; reflWarm[2] = rgbLinear[2]; if (!running) render(); },
+    setReflCool: function (rgbLinear) { reflCool[0] = rgbLinear[0]; reflCool[1] = rgbLinear[1]; reflCool[2] = rgbLinear[2]; if (!running) render(); },
+    setBandColor: function (i, rgb255) { if (BANDS[i]) BANDS[i].baseColor = rgb255; },
+    // Exposes the internal bars canvas so Command/Conversation can render the waveform as a bottom arch.
+    getBarsCanvas: function () { return bars; }
+  };
+
+  render();
+  if (reduced) settleAndDraw(); else setRunning(true);
+  return api;
+};
+
+/* ============================================================================
+   Mobile companion controller — spawns the orb, pipes its bars into the input
+   pill, and runs a scripted voice-driven demo where each prompt surfaces a widget.
+   ============================================================================ */
+(function () {
+  function hexToRgb255(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+  function srgbChanToLinear(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function hexToLinear(h) { var r = hexToRgb255(h); return [srgbChanToLinear(r[0]), srgbChanToLinear(r[1]), srgbChanToLinear(r[2])]; }
+  // Two orb palettes — one for each theme
+  var THEMES = {
+    dark: {  // Deep indigo sphere + pale lavender bars — sits on dark phone bg
+      orbA:'#1e1b4b', orbC:'#312e81', orbD:'#4c1d95', orbB:'#2e1065',
+      bars:['#c4b5fd','#a78bfa','#8b5cf6'], warm:'#fef3c7', cool:'#e0e7ff'
+    },
+    light: { // Medium purple sphere + very bright bars — reads well on light phone bg
+      orbA:'#6d28d9', orbC:'#7c3aed', orbD:'#8b5cf6', orbB:'#a78bfa',
+      bars:['#faf5ff','#f3e8ff','#e9d5ff'], warm:'#fef3c7', cool:'#f0ebff'
+    }
+  };
+  var THEME = THEMES.dark;
+  function paint(orb, pal) {
+    pal = pal || THEME;
+    orb.setOrbA(hexToLinear(pal.orbA)); orb.setOrbC(hexToLinear(pal.orbC));
+    orb.setOrbD(hexToLinear(pal.orbD)); orb.setOrbB(hexToLinear(pal.orbB));
+    orb.setBandColor(0, hexToRgb255(pal.bars[0]));
+    orb.setBandColor(1, hexToRgb255(pal.bars[1]));
+    orb.setBandColor(2, hexToRgb255(pal.bars[2]));
+    orb.setReflWarm(hexToLinear(pal.warm));
+    orb.setReflCool(hexToLinear(pal.cool));
+  }
+
+  var orbEl = document.getElementById('orb');
+  var canvasEl = document.getElementById('orbCanvas');
+  var orb = window.createCompanionOrb(orbEl, canvasEl);
+  paint(orb); orb.setState('idle');
+
+  // Mini bars in the input pill
+  var mini = document.getElementById('miniBars');
+  var mctx = mini.getContext('2d');
+  var barsCanvas = orb.getBarsCanvas();
+  (function tick() {
+    var rect = mini.getBoundingClientRect();
+    var w = Math.max(2, Math.round(rect.width));
+    var h = Math.max(2, Math.round(rect.height));
+    if (mini.width !== w) mini.width = w;
+    if (mini.height !== h) mini.height = h;
+    mctx.clearRect(0, 0, w, h);
+    mctx.drawImage(barsCanvas, 0, 0, w, h);
+    requestAnimationFrame(tick);
+  })();
+
+  var canvas = document.getElementById('canvas');
+  var stage = document.querySelector('.stage');
+  var statusText = document.getElementById('statusText');
+  var talkBtn = document.getElementById('talkBtn');
+
+  // Theme toggle (light / dark)
+  var themeBtn = document.getElementById('themeBtn');
+  var themeIcon = document.getElementById('themeIcon');
+  var SUN_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  var MOON_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  themeBtn.addEventListener('click', function () {
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      themeIcon.outerHTML = MOON_ICON.replace('<svg ', '<svg id="themeIcon" ');
+      paint(orb, THEMES.dark);
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      themeIcon.outerHTML = SUN_ICON.replace('<svg ', '<svg id="themeIcon" ');
+      paint(orb, THEMES.light);
+    }
+    themeIcon = document.getElementById('themeIcon');
+  });
+
+  // Human-readable widget names used in the history list
+  var STEP_LABELS = {
+    brief: 'Morning brief', weather: 'Weather forecast', groundwater: 'Groundwater trend',
+    pests: 'Pest alert', subsidy: 'Subsidy review', yield: 'Yield comparison',
+    prices: 'Market prices', inspections: 'Inspections today', water: 'Water allocation',
+    advisory: 'Advisory draft', decision: 'Decision', delegate: 'Delegation', memory: 'Assistant memory'
+  };
+
+  // History state + panel
+  var history = [];
+  var historyBtn = document.getElementById('historyBtn');
+  var historyPanel = document.getElementById('historyPanel');
+  var historyScrim = document.getElementById('historyScrim');
+  var historyClose = document.getElementById('historyClose');
+  var historyList = document.getElementById('historyList');
+  var lastUserText = '';
+
+  function addHistory(stepId, userText) {
+    history.unshift({
+      time: timeNow(),
+      user: userText || STEPS[stepId].user,
+      stepId: stepId,
+      label: STEP_LABELS[stepId] || stepId
+    });
+    renderHistory();
+  }
+  function renderHistory() {
+    historyList.innerHTML = history.map(function (h, i) {
+      return '<button type="button" class="history-item" data-history-idx="' + i + '">' +
+        '<div class="h-row"><span class="h-widget">' + h.label + '</span><span class="h-time">' + h.time + '</span></div>' +
+        '<span class="h-user">"' + h.user + '"</span>' +
+      '</button>';
+    }).join('');
+  }
+  function openHistory() {
+    historyPanel.classList.add('open');
+    historyScrim.classList.add('open');
+    historyPanel.setAttribute('aria-hidden', 'false');
+  }
+  function closeHistory() {
+    historyPanel.classList.remove('open');
+    historyScrim.classList.remove('open');
+    historyPanel.setAttribute('aria-hidden', 'true');
+  }
+  historyBtn.addEventListener('click', openHistory);
+  historyClose.addEventListener('click', closeHistory);
+  historyScrim.addEventListener('click', closeHistory);
+  historyList.addEventListener('click', function (e) {
+    var item = e.target.closest('[data-history-idx]');
+    if (!item) return;
+    var idx = parseInt(item.dataset.historyIdx, 10);
+    var h = history[idx];
+    if (!h) return;
+    closeHistory();
+    // Re-run that step (user message + widget + speak)
+    setTimeout(function () {
+      append(userMsg(h.user));
+      runIntent(h.stepId);
+    }, 320);
+  });
+
+  function updateStageState() {
+    stage.classList.toggle('has-widgets', canvas.children.length > 0);
+  }
+
+  // Keep stage class in sync with the orb's state (listening / thinking / idle)
+  orbEl.addEventListener('orb-state', function (e) {
+    stage.classList.toggle('is-listening', e.detail === 'listening');
+    stage.classList.toggle('is-thinking',  e.detail === 'thinking');
+  });
+
+  function timeNow() {
+    var d = new Date();
+    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+  }
+  function footer() {
+    return '<div class="widget-footer">' +
+      '<button data-footer="pin"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>Pin</button>' +
+      '<button data-footer="save"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Save</button>' +
+      '<button data-footer="export"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export</button>' +
+      '<span class="sep"></span>' +
+      '<button data-footer="dismiss" aria-label="Dismiss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+    '</div>';
+  }
+  // SVG icons for the four widget types (kept tiny — rendered inside 9×9 slot)
+  var WT_ICONS = {
+    info:   '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="4.5" r="1"/><rect x="7.1" y="7" width="1.8" height="5.5" rx="0.6"/></svg>',
+    data:   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h12"/><path d="M4 13V9"/><path d="M8 13V4"/><path d="M12 13V7"/></svg>',
+    alert:  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 1.5 13.5h13z"/><path d="M8 6.5v3.2"/><circle cx="8" cy="11.6" r="0.6" fill="currentColor"/></svg>',
+    action: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 6-8"/></svg>'
+  };
+  var WT_LABEL = { info: 'Info', data: 'Data', alert: 'Alert', action: 'Action' };
+
+  function typeBadge(kind) {
+    kind = kind || 'info';
+    return '<span class="widget-type ' + kind + '"><span class="wt-ic">' + (WT_ICONS[kind] || '') + '</span>' + WT_LABEL[kind] + '</span>';
+  }
+
+  function widget(headLabel, inner, opts) {
+    opts = opts || {};
+    var kind = opts.type || 'info';
+    return '<article class="widget"' + (opts.id ? ' data-widget="'+opts.id+'"' : '') + '>' +
+      '<header class="widget-head">' +
+        typeBadge(kind) +
+        '<span class="eyebrow">' + headLabel + '</span>' +
+        '<span class="time">' + timeNow() + '</span>' +
+      '</header>' +
+      inner +
+      (opts.hideFooter ? '' : footer()) +
+    '</article>';
+  }
+
+  // ---------- WIDGETS — agri-tech ----------
+  var W = {};
+
+  // Helper: build an SVG sparkline with area fill for a value array
+  function sparklineSVG(values, colorStroke, colorFill, w, h) {
+    w = w || 250; h = h || 56;
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var range = Math.max(1, max - min);
+    var pts = values.map(function (v, i) {
+      var x = (i / (values.length - 1)) * w;
+      var y = h - 4 - ((v - min) / range) * (h - 10);
+      return x + ',' + y.toFixed(1);
+    }).join(' ');
+    var gid = 'g' + Math.random().toString(36).slice(2, 7);
+    return '<svg class="sparkline" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + colorFill + '" stop-opacity="0.55"/>' +
+        '<stop offset="1" stop-color="' + colorFill + '" stop-opacity="0"/>' +
+      '</linearGradient></defs>' +
+      '<polygon points="0,' + h + ' ' + pts + ' ' + w + ',' + h + '" fill="url(#' + gid + ')"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="' + colorStroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+  }
+
+  // Morning brief — the daily snapshot for the agri officer
+  W.brief = function () {
+    return widget('Morning brief',
+      '<div class="widget-title">7 things need your attention today</div>' +
+      '<div class="widget-body">Groundwater still dropping in Al Batinah South. <b>3</b> subsidy applications ready to approve, <b>1</b> pest alert escalated overnight. Weather is dry — frost warning for Nizwa after midnight.</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="stat-tile"><span class="stat-head">SUBSIDIES</span><span class="stat-value">3</span><span class="stat-trend flat">ready</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">PEST ALERTS</span><span class="stat-value bad">1</span><span class="stat-trend up">↑ severity</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">WATER DISTRICTS</span><span class="stat-value warn">2</span><span class="stat-trend down">↓ critical</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">INSPECTIONS</span><span class="stat-value info">4</span><span class="stat-trend flat">today</span></div>' +
+      '</div>', { id: 'brief', type: 'info' });
+  };
+
+  // Weather forecast with 3-day outlook
+  W.weather = function () {
+    return widget('Weather · Al Batinah',
+      '<div class="weather-hero">' +
+        '<div class="weather-now">' +
+          '<span class="weather-icon">⛅</span>' +
+          '<div><div class="weather-temp">28°</div><div class="weather-cond">Partly cloudy</div></div>' +
+        '</div>' +
+        '<div class="weather-meta">' +
+          '<div>💧 42% humidity</div>' +
+          '<div>💨 12 km/h NE</div>' +
+          '<div>☔ 0 mm rain today</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="weather-forecast">' +
+        ['Tue','Wed','Thu'].map(function (d, i) {
+          var icons = ['☀️','⛅','🌧'], highs = [29, 26, 22], lows = [18, 16, 14];
+          return '<div class="forecast-day"><span>' + d + '</span><span class="f-ic">' + icons[i] + '</span><span class="f-temp">' + highs[i] + '°<span class="f-low">' + lows[i] + '°</span></span></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="widget-body" style="margin-top:4px"><b class="text-warn">⚠ Frost warning</b> for Nizwa interior tonight after 00:30 — temperatures to 2°C.</div>',
+      { id: 'weather', type: 'data' });
+  };
+
+  // Groundwater levels sparkline + district status chips
+  W.groundwater = function () {
+    var data = [78, 74, 72, 68, 62, 55];
+    return widget('Groundwater · 6-month trend',
+      '<div class="widget-title">Al Batinah aquifer <b class="text-bad">down 23%</b> since July</div>' +
+      '<div class="widget-body">Steady decline. Central district at critical, South below 30%.</div>' +
+      '<div class="chart-shell">' +
+        sparklineSVG(data, '#ff9999', '#ff7a73', 280, 60) +
+        '<div class="chart-x-labels"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>' +
+      '</div>' +
+      '<div class="chip-row">' +
+        '<span class="chip-stat ok">North · 72%</span>' +
+        '<span class="chip-stat warn">East · 58%</span>' +
+        '<span class="chip-stat warn">Central · 45%</span>' +
+        '<span class="chip-stat bad">South · 28%</span>' +
+      '</div>',
+      { id: 'groundwater', type: 'data' });
+  };
+
+  // Pest outbreak alert
+  W.pests = function () {
+    return widget('Pest alert · severity high',
+      '<div class="alert-card">' +
+        '<div class="alert-head"><span class="pulse-dot"></span>Locust activity rising</div>' +
+        '<div class="widget-title" style="line-height:1.3">Desert locust swarms reported in Dhofar interior</div>' +
+        '<div class="widget-body" >3 farms reported sightings in the last 24 h. Weather supports swarm movement northward within 48 h.</div>' +
+        '<div class="kpi-grid">' +
+          '<div class="stat-tile"><span class="stat-head">AFFECTED</span><span class="stat-value bad">~420 ha</span></div>' +
+          '<div class="stat-tile"><span class="stat-head">AT RISK</span><span class="stat-value warn">~1,800 ha</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="widget-body" ><b>Recommended:</b> dispatch 2 spray teams tonight, issue advisory to 340 farmers in path.</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row" data-footer="dismiss">Hold</button>' +
+        '<button class="btn primary row" data-faceid="pests">Dispatch & advise</button>' +
+      '</div>',
+      { id: 'pests', type: 'alert' });
+  };
+
+  // Subsidy application review (replaces old request widget)
+  W.subsidy = function () {
+    var checks = [
+      ['Farm registered in system', 'Land Registry', true],
+      ['Owner civil ID valid', 'ID Registry', true],
+      ['Farm size matches declaration', '12.5 hectares', true],
+      ['Crop eligible for subsidy', 'Date palm', true],
+      ['Previous cycle payment cleared', '2024', true],
+      ['Water allocation compliant', 'Within quota', true],
+      ['Recent inspection on file', 'Overdue by 4 months', false]
+    ];
+    return widget('Subsidy review · SUB-3842',
+      '<div class="farm-card">' +
+        '<div class="farm-avatar">🌴</div>' +
+        '<div class="farm-info">' +
+          '<span class="farm-name">Al Harthy Date Farm</span>' +
+          '<span class="farm-meta">Salim Al Harthy · Al Rustaq, North Batinah</span>' +
+          '<div class="farm-tags">' +
+            '<span class="pill ai">AI: conditional approve</span>' +
+            '<span class="pill ready">12.5 ha</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="widget-body">Requesting <b>2,500 OMR</b> for drip irrigation upgrade. 6 of 7 eligibility checks pass; inspection is overdue.</div>' +
+      '<div class="check-list">' +
+        checks.map(function (c) {
+          return '<div class="check ' + (c[2] ? 'pass' : 'fail') + '"><span class="check-icon">' + (c[2] ? '✓' : '!') + '</span><span>' + c[0] + '</span><span class="check-note">' + c[1] + '</span></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn primary row" data-decide="approve">Approve with inspection</button>' +
+        '<button class="btn ghost" data-decide="return">Return</button>' +
+      '</div>',
+      { id: 'subsidy', type: 'action' });
+  };
+
+  // Crop yield comparison — grouped bar chart
+  W.yield = function () {
+    var crops = [
+      { name: 'Dates', thisYear: 92, lastYear: 88 },
+      { name: 'Tomato', thisYear: 64, lastYear: 71 },
+      { name: 'Onion', thisYear: 78, lastYear: 72 },
+      { name: 'Alfalfa', thisYear: 55, lastYear: 60 },
+      { name: 'Banana', thisYear: 48, lastYear: 44 }
+    ];
+    var max = 100;
+    var barW = 24, groupW = 60, chartH = 110, baseY = chartH;
+    var svg = '<svg class="bar-chart" viewBox="0 0 ' + (crops.length * groupW + 10) + ' ' + (chartH + 24) + '">';
+    crops.forEach(function (c, i) {
+      var gx = i * groupW + 10;
+      var h1 = (c.thisYear / max) * chartH;
+      var h2 = (c.lastYear / max) * chartH;
+      svg += '<rect x="' + gx + '" y="' + (baseY - h1) + '" width="' + barW + '" height="' + h1 + '" rx="3" fill="#a78bfa"/>';
+      svg += '<rect x="' + (gx + barW + 3) + '" y="' + (baseY - h2) + '" width="' + barW + '" height="' + h2 + '" rx="3" fill="rgba(146,173,232,.3)"/>';
+      svg += '<text x="' + (gx + barW) + '" y="' + (chartH + 16) + '" text-anchor="middle" font-size="9" font-weight="600" fill="#93a3c8">' + c.name + '</text>';
+    });
+    svg += '</svg>';
+    return widget('Yield comparison · Rabi season',
+      '<div class="widget-title">Yields vs last season</div>' +
+      '<div class="widget-body">Dates and onion up. Tomato and alfalfa slipped — lower rainfall in Nov.</div>' +
+      '<div class="bar-chart-shell">' + svg +
+        '<div class="chart-legend-row" style="margin-top:4px"><span><span class="chart-legend-dot" style="background:#a78bfa"></span>2026</span><span><span class="chart-legend-dot" style="background:rgba(146,173,232,.4)"></span>2025</span></div>' +
+      '</div>',
+      { id: 'yield', type: 'data' });
+  };
+
+  // Market prices grid — each crop with trend sparkline
+  W.prices = function () {
+    var crops = [
+      { name: 'Tomato',  price: 0.42, unit: 'kg', delta: '+8%',   up: true,  spark: [0.38, 0.39, 0.40, 0.41, 0.42, 0.42] },
+      { name: 'Onion',   price: 0.28, unit: 'kg', delta: '−3%',   up: false, spark: [0.30, 0.31, 0.30, 0.29, 0.28, 0.28] },
+      { name: 'Dates',   price: 2.10, unit: 'kg', delta: '+2%',   up: true,  spark: [2.02, 2.04, 2.06, 2.06, 2.08, 2.10] },
+      { name: 'Banana',  price: 0.55, unit: 'kg', delta: '−6%',   up: false, spark: [0.60, 0.59, 0.58, 0.57, 0.56, 0.55] }
+    ];
+    return widget('Market prices · Muscat wholesale',
+      '<div class="widget-title">Today vs last week</div>' +
+      '<div class="price-grid">' +
+        crops.map(function (c) {
+          var strokeColor = c.up ? '#4ade80' : '#ff7a73';
+          var fillColor   = c.up ? '#4ade80' : '#ff7a73';
+          return '<div class="price-card">' +
+            '<span class="price-crop">' + c.name + '</span>' +
+            '<div class="price-value-row">' +
+              '<span class="price-value">' + c.price.toFixed(2) + '</span>' +
+              '<span class="price-unit">OMR/' + c.unit + '</span>' +
+              '<span class="price-delta ' + (c.up ? 'up' : 'down') + '">' + c.delta + '</span>' +
+            '</div>' +
+            sparklineSVG(c.spark, strokeColor, fillColor, 120, 24) +
+          '</div>';
+        }).join('') +
+      '</div>',
+      { id: 'prices', type: 'data' });
+  };
+
+  // Inspections timeline — today's planned visits
+  W.inspections = function () {
+    var items = [
+      ['09:30', 'Al Noor Date Farm',  'Fertilizer compliance · Al Rustaq · 24 km', 'routine'],
+      ['11:00', 'Green Valley Dairy',  'Livestock health cert · Barka · 38 km',   'health'],
+      ['13:45', 'Oasis Greenhouse',    'Pesticide audit · Sohar · 55 km',         'audit'],
+      ['15:30', 'Al Bustan Vegetables', 'Follow-up on drip install · Nakhal · 62 km', 'follow-up']
+    ];
+    return widget('Inspections · today',
+      '<div class="widget-title">4 visits scheduled · ~180 km total</div>' +
+      '<div class="timeline">' +
+        items.map(function (r) {
+          return '<div class="timeline-item">' +
+            '<div class="timeline-time">' + r[0] + '</div>' +
+            '<div class="timeline-body"><span class="timeline-title">' + r[1] + '</span><span class="timeline-meta">' + r[2] + '</span></div>' +
+            '<span class="timeline-tag">' + r[3] + '</span>' +
+          '</div>';
+        }).join('') +
+      '</div>',
+      { id: 'inspections', type: 'info' });
+  };
+
+  // Water allocation donut chart
+  W.water = function () {
+    var segs = [
+      { label: 'Irrigation',   value: 58, color: '#8b5cf6' },
+      { label: 'Livestock',    value: 18, color: '#ec4899' },
+      { label: 'Processing',   value: 14, color: '#6366f1' },
+      { label: 'Reserve',      value: 10, color: '#4ade80' }
+    ];
+    var total = segs.reduce(function (a, s) { return a + s.value; }, 0);
+    var C = 2 * Math.PI * 45;
+    var offset = 0;
+    var ringSvg = '<svg viewBox="0 0 110 110" preserveAspectRatio="xMidYMid meet">';
+    ringSvg += '<circle cx="55" cy="55" r="45" fill="none" stroke="rgba(146,173,232,0.10)" stroke-width="11"/>';
+    segs.forEach(function (s) {
+      var length = (s.value / total) * C;
+      ringSvg += '<circle cx="55" cy="55" r="45" fill="none" stroke="' + s.color + '" stroke-width="11"' +
+        ' stroke-dasharray="' + length.toFixed(2) + ' ' + C + '"' +
+        ' stroke-dashoffset="' + (-offset).toFixed(2) + '"' +
+        ' transform="rotate(-90 55 55)" stroke-linecap="butt"/>';
+      offset += length;
+    });
+    ringSvg += '</svg>';
+    return widget('Water allocation · Q4',
+      '<div class="widget-title">24,800 m³ allocated · 78% used</div>' +
+      '<div class="widget-body">On track. Reserve bucket covers 2 weeks of unexpected demand.</div>' +
+      '<div class="donut-widget">' +
+        '<div class="donut-chart">' + ringSvg +
+          '<div class="donut-center"><span class="center-value">78%</span><span class="center-label">used</span></div>' +
+        '</div>' +
+        '<div class="donut-legend">' +
+          segs.map(function (s) {
+            return '<div class="donut-legend-item"><span class="ll-dot" style="background:' + s.color + '"></span><span class="ll-label">' + s.label + '</span><span class="ll-value">' + s.value + '%</span></div>';
+          }).join('') +
+        '</div>' +
+      '</div>',
+      { id: 'water', type: 'data' });
+  };
+
+  // Advisory draft — bilingual message to farmer group
+  W.advisory = function () {
+    return widget('Advisory draft · ready to send',
+      '<div class="widget-title">Frost alert · Nizwa farmers</div>' +
+      '<div class="widget-body">Tonight 00:30 – 05:00, min 2°C. Covers crops: tomato, pepper, aubergine, leafy greens.</div>' +
+      '<div class="advisory-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between">' +
+          '<span style="font-weight:600;color:var(--muted);font-size:8.5px;letter-spacing:0.5px">MESSAGE</span>' +
+          '<div class="lang-toggle"><button class="on" data-lang="ar">عربي</button><button data-lang="en">EN</button></div>' +
+        '</div>' +
+        '<div class="msg-box rtl" data-lang-body="ar">تنبيه صقيع: من المتوقع انخفاض درجات الحرارة إلى 2 درجة مئوية الليلة بعد منتصف الليل في منطقة نزوى. يُنصح بتغطية المحاصيل الحساسة (الطماطم، الفلفل، الباذنجان، الخضروات الورقية) أو استخدام الري المحوري.</div>' +
+        '<div class="msg-box" data-lang-body="en" style="display:none">Frost warning: temperatures expected to drop to 2°C after midnight in the Nizwa area. Recommend covering sensitive crops (tomato, pepper, aubergine, leafy greens) or using pivot irrigation.</div>' +
+        '<div class="advisory-chan">' +
+          '<span class="chan on">📱 SMS</span>' +
+          '<span class="chan on">💬 WhatsApp group</span>' +
+          '<span class="chan">📢 Radio spot</span>' +
+        '</div>' +
+        '<span class="reach-pill">Reach: ~340 farmers · Nizwa district</span>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row" data-footer="dismiss">Edit</button>' +
+        '<button class="btn primary row" data-faceid="advisory">Send now · Face ID</button>' +
+      '</div>',
+      { id: 'advisory', type: 'action' });
+  };
+
+  // Decision widget — generic for subsidy approve/return
+  W.decision = function () {
+    return widget('Decision · Approve with inspection',
+      '<div class="widget-title">Approve subsidy · Al Harthy Date Farm</div>' +
+      '<div class="widget-body">2,500 OMR for drip irrigation. Inspection will be scheduled within 14 days before disbursement.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+        '<div style="display:flex;align-items:center;gap:6px"><span style="font-weight:600;color:var(--muted);font-size:8.5px;letter-spacing:0.5px">INTERNAL NOTE</span><span class="pill ai">Drafted</span></div>' +
+        '<div class="msg-box">Conditional approval — schedule inspection with Khalid within 14 days before funds release (rule S-3.1).</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between">' +
+          '<span style="font-weight:600;color:var(--muted);font-size:8.5px;letter-spacing:0.5px">MESSAGE TO APPLICANT</span>' +
+          '<div class="lang-toggle"><button class="on" data-lang="ar">عربي</button><button data-lang="en">EN</button></div>' +
+        '</div>' +
+        '<div class="msg-box rtl" data-lang-body="ar">تمت الموافقة المبدئية على طلب الدعم بقيمة 2,500 ريال عماني لتطوير نظام الري بالتنقيط. سيتم ترتيب زيارة تفتيش خلال 14 يوماً قبل صرف الدفعة.</div>' +
+        '<div class="msg-box" data-lang-body="en" style="display:none">Your 2,500 OMR subsidy request for drip irrigation has been conditionally approved. An inspection visit will be scheduled within 14 days before disbursement.</div>' +
+      '</div>' +
+      '<button class="btn primary" data-faceid="subsidy">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>' +
+        'Confirm approval with Face ID</button>',
+      { id: 'decision', type: 'action' });
+  };
+
+  // Confirmation + undo (generic)
+  W.confirm = function () {
+    return widget('Done',
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<div style="width:34px;height:34px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-weight:700">✓</div>' +
+        '<div style="display:flex;flex-direction:column;gap:2px"><div class="widget-title" >Subsidy approved</div>' +
+        '<div style="color:var(--muted);font-size:9.5px">Al Harthy notified · Face ID at ' + timeNow() + '</div></div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row" data-footer="undo">Undo (8 s)</button>' +
+      '</div>', { id: 'confirm', type: 'info' });
+  };
+
+  // Delegation widget
+  W.delegate = function () {
+    return widget('Delegation · prepared',
+      '<div class="widget-title">Delegate queue to Ahmed</div>' +
+      '<div class="widget-body">Nothing changes until you confirm. Ahmed receives your handover notes automatically.</div>' +
+      '<div class="check-list">' +
+        '<div class="check pass"><span class="check-icon">→</span><span><b>To:</b> Ahmed Al Rawahi</span><span class="check-note">Field officer</span></div>' +
+        '<div class="check pass"><span class="check-icon">●</span><span><b>From:</b> today 10:30 · <b>to:</b> Thu 17 Dec, 14:00</span></div>' +
+        '<div class="check pass"><span class="check-icon">#</span><span><b>Items:</b> 8 subsidies · 4 inspections</span></div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row" data-footer="dismiss">Change</button>' +
+        '<button class="btn primary row" data-faceid="delegate">Confirm delegation</button>' +
+      '</div>',
+      { id: 'delegate', type: 'action' });
+  };
+
+  // Memory widget — assistant's learned facts
+  W.memory = function () {
+    var items = [
+      ['You approve subsidies pending inspection when farm size is under 15 ha.', 'Learned from 12 approvals'],
+      ['Nizwa frost advisories go to WhatsApp first, then SMS.', 'Set by you, 3 Nov'],
+      ['Water allocation reviews on Mondays, before 10 AM.', 'Learned from pattern'],
+      ['Khalid handles inspections in the North (within 80 km).', 'Learned from 18 assignments']
+    ];
+    return widget('Assistant memory',
+      '<div class="widget-title">What I\'ve learned about your work</div>' +
+      '<div class="widget-body">I use these to sort and draft, never to decide. Clear anything that\'s wrong.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+        items.map(function (m, i) {
+          return '<div class="memory-item"><div class="mem-text"><span class="mem-body">' + m[0] + '</span><span class="mem-source">' + m[1] + '</span></div><button data-clear-mem="' + i + '">Clear</button></div>';
+        }).join('') +
+      '</div>',
+      { id: 'memory', type: 'info' });
+  };
+
+  // ---------- Demo flow ----------
+  function userMsg(text) { return '<div class="user-msg"><span class="mic-ic">🎙</span>' + text + '</div>'; }
+  function suggestions(chips) {
+    return '<div class="suggestions" data-suggestions>' +
+      chips.map(function (c) {
+        var cls = 'chip' + (c.accent ? ' accent' : '');
+        return '<button class="'+cls+'" data-prompt="'+c.id+'">' + c.label + '</button>';
+      }).join('') + '</div>';
+  }
+  function append(html) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    while (wrap.firstChild) canvas.appendChild(wrap.firstChild);
+    updateStageState();
+    setTimeout(function () { canvas.scrollTop = canvas.scrollHeight; }, 50);
+  }
+  function clearSuggestions() {
+    canvas.querySelectorAll('[data-suggestions]').forEach(function (el) { el.remove(); });
+    updateStageState();
+  }
+
+  var STEPS = {
+    'brief':       { user: 'What needs my attention today?',                       think: 900,  widget: 'brief',       next: [] },
+    'weather':     { user: 'What\'s the weather in Al Batinah?',                   think: 700,  widget: 'weather',     next: [] },
+    'groundwater': { user: 'How is groundwater doing?',                            think: 1000, widget: 'groundwater', next: [] },
+    'pests':       { user: 'Any pest alerts?',                                     think: 900,  widget: 'pests',       next: [] },
+    'subsidy':     { user: 'Open the Al Harthy subsidy application',               think: 1100, widget: 'subsidy',     next: [] },
+    'yield':       { user: 'Compare crop yields this season',                      think: 900,  widget: 'yield',       next: [] },
+    'prices':      { user: 'What are market prices doing?',                        think: 800,  widget: 'prices',      next: [] },
+    'inspections': { user: 'Show my inspections for today',                        think: 800,  widget: 'inspections', next: [] },
+    'water':       { user: 'Water allocation breakdown',                           think: 800,  widget: 'water',       next: [] },
+    'advisory':    { user: 'Draft a frost advisory for Nizwa farmers',             think: 1100, widget: 'advisory',    next: [] },
+    'decision':    { user: 'Approve it with inspection condition',                 think: 800,  widget: 'decision',    next: [] },
+    'delegate':    { user: 'Delegate my queue to Ahmed until Thursday',            think: 1000, widget: 'delegate',    next: [] },
+    'memory':      { user: 'What have you learned about me?',                      think: 700,  widget: 'memory',      next: [] }
+  };
+
+  var busy = false;
+  function setStatus(t) { statusText.textContent = t; }
+
+  // ---------- Real voice: Web Speech API ----------
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var synth = window.speechSynthesis || null;
+  var muted = false;
+  var preferredVoice = null;
+
+  // ---------- Live mic amplitude: drives orb.setLevel() and --voice-level ----------
+  var audioStream = null, audioCtx = null, analyser = null, levelRaf = null;
+  var levelSmooth = 0;
+  var micRequested = false;   // guard against promise race — true between start and stop
+
+  function startMicAnalyser() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    // If an analyser is still alive from a previous session, tear it down first
+    if (audioCtx) {
+      try { if (levelRaf) cancelAnimationFrame(levelRaf); } catch (e) {}
+      try { if (audioStream) audioStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      try { if (audioCtx.close) audioCtx.close(); } catch (e) {}
+      audioStream = null; audioCtx = null; analyser = null; levelRaf = null;
+    }
+    micRequested = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      // Race guard: user may have already released before the promise resolved
+      if (!micRequested) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
+      audioStream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.4;
+      var src = audioCtx.createMediaStreamSource(stream);
+      src.connect(analyser);
+      var buf = new Uint8Array(analyser.fftSize);
+      (function tick() {
+        if (!analyser || !micRequested) return;
+        analyser.getByteTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) {
+          var v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        var rms = Math.sqrt(sum / buf.length);
+        var raw = Math.min(1, rms * 7.0);
+        var alpha = raw > levelSmooth ? 0.55 : 0.18;
+        levelSmooth += (raw - levelSmooth) * alpha;
+        orb.setLevel(levelSmooth);
+        document.documentElement.style.setProperty('--voice-level', levelSmooth.toFixed(3));
+        levelRaf = requestAnimationFrame(tick);
+      })();
+    }).catch(function (err) {
+      micRequested = false;
+      console.warn('Mic analyser unavailable:', err && err.name);
+    });
+  }
+
+  function stopMicAnalyser() {
+    micRequested = false;
+    if (levelRaf) cancelAnimationFrame(levelRaf);
+    levelRaf = null;
+    if (audioStream) { audioStream.getTracks().forEach(function (t) { t.stop(); }); audioStream = null; }
+    if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) {} }
+    audioCtx = null; analyser = null;
+    levelSmooth = 0;
+    orb.setLevel(null);
+    var start = performance.now();
+    (function decay() {
+      // Abort decay if a new recording has started — don't fight the live tick loop
+      if (micRequested) return;
+      var t = Math.min(1, (performance.now() - start) / 400);
+      var v = (1 - t).toFixed(3);
+      document.documentElement.style.setProperty('--voice-level', v);
+      if (t < 1) requestAnimationFrame(decay);
+      else document.documentElement.style.setProperty('--voice-level', '0');
+    })();
+  }
+
+  // Pick a nicer voice once available (voices load async in some browsers)
+  function pickVoice() {
+    if (!synth) return;
+    var voices = synth.getVoices();
+    preferredVoice = voices.find(function (v) {
+      return /Samantha|Google US English|Google UK English Female|Microsoft Aria|Microsoft Jenny|Natural/.test(v.name) && /en/i.test(v.lang);
+    }) || voices.find(function (v) { return /en-US|en-GB/.test(v.lang); }) || voices[0];
+  }
+  if (synth) {
+    pickVoice();
+    synth.onvoiceschanged = pickVoice;
+  }
+
+  // (Mute button removed — TTS always plays. Device OS mute still works.)
+
+  var ttsRaf = null, ttsBoundarySpike = 0;
+  function stopTtsAnim() {
+    if (ttsRaf) { cancelAnimationFrame(ttsRaf); ttsRaf = null; }
+    orb.setLevel(null);
+    orb.setState('idle');
+    stage.classList.remove('is-speaking');
+    setStatus('');
+    var start = performance.now();
+    (function decay() {
+      // Bail if the user has started a new recording — don't overwrite the live mic level
+      if (micRequested) return;
+      var t = Math.min(1, (performance.now() - start) / 320);
+      document.documentElement.style.setProperty('--voice-level', (1 - t).toFixed(3));
+      if (t < 1) requestAnimationFrame(decay);
+      else document.documentElement.style.setProperty('--voice-level', '0');
+    })();
+  }
+
+  function speak(text) {
+    if (!synth || muted || !text) return;
+    synth.cancel();
+    stopTtsAnim();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.03; u.pitch = 1.0; u.lang = 'en-US';
+    if (preferredVoice) u.voice = preferredVoice;
+
+    u.onstart = function () {
+      orb.setState('listening');  // bars react to the amplitude we feed below
+      // setState fired the orb-state event, which added .is-listening on stage.
+      // We want .is-speaking (keeps canvas visible), not .is-listening (dims canvas).
+      stage.classList.remove('is-listening');
+      stage.classList.add('is-speaking');
+      setStatus('Speaking…');
+      ttsBoundarySpike = 0;
+      var t0 = performance.now();
+      (function animate() {
+        var t = (performance.now() - t0) / 1000;
+        // A slow wobble (~6 Hz) + randomness + decaying spike on each word boundary.
+        // Looks like natural speech rhythm driving the orb.
+        var base = 0.38 + 0.26 * Math.sin(t * 6.0);
+        var noise = (Math.random() - 0.5) * 0.18;
+        ttsBoundarySpike *= 0.90;
+        var lvl = Math.max(0, Math.min(1, base + noise + ttsBoundarySpike));
+        orb.setLevel(lvl);
+        document.documentElement.style.setProperty('--voice-level', lvl.toFixed(3));
+        ttsRaf = requestAnimationFrame(animate);
+      })();
+    };
+    u.onboundary = function (e) {
+      if (e.name === 'word' || !e.name) ttsBoundarySpike = 0.35;
+    };
+    u.onend = stopTtsAnim;
+    u.onerror = stopTtsAnim;
+
+    synth.speak(u);
+  }
+
+  // What the companion says out loud when each widget appears
+  var SPOKEN = {
+    brief:       'Seven things need your attention. Groundwater is still dropping in Al Batinah South, three subsidy applications are ready to approve, and one pest alert escalated overnight.',
+    weather:     'It\'s 28 degrees and partly cloudy in Al Batinah. Clear through Wednesday, rain on Thursday. There\'s a frost warning for Nizwa after midnight tonight.',
+    groundwater: 'The Al Batinah aquifer is down twenty-three percent since July. South district is below thirty percent — that\'s critical.',
+    pests:       'Desert locust swarms reported in Dhofar interior. About 420 hectares affected so far, with 1,800 more at risk. I recommend dispatching two spray teams tonight and issuing an advisory to 340 farmers in the path.',
+    subsidy:     'Al Harthy date farm requests 2,500 omani rials for drip irrigation. Six of seven eligibility checks pass; the inspection is overdue by four months. I suggest conditional approval pending inspection.',
+    yield:       'Rabi season yields: dates and onion are up, tomato and alfalfa slipped due to lower rainfall in November.',
+    prices:      'Tomatoes are up eight percent at Muscat wholesale, dates up two percent. Onion and banana down this week.',
+    inspections: 'Four visits scheduled today, about 180 kilometres total. First is fertilizer compliance at Al Noor at nine thirty.',
+    water:       'Twenty-four thousand eight hundred cubic metres allocated this quarter — seventy-eight percent used, on track. The reserve covers two weeks of unexpected demand.',
+    advisory:    'Frost advisory drafted for Nizwa farmers in Arabic and English. Ready to send to 340 farmers via SMS and WhatsApp.',
+    decision:    'Ready to approve with inspection condition. The message is drafted in Arabic and English. Confirm with Face ID when ready.',
+    delegate:    'Delegation prepared. Ahmed will receive your queue with handover notes until Thursday. Confirm with Face ID.',
+    memory:      'Here are four things I\'ve learned about how you work.'
+  };
+  var SPOKEN_CONFIRM = {
+    subsidy:  'Subsidy approved. The farmer has been notified in both languages. Inspection scheduled.',
+    pests:    'Spray teams dispatched. 340 farmers notified.',
+    advisory: 'Advisory sent. 340 farmers reached via SMS and WhatsApp.',
+    delegate: 'Delegated. Ahmed has been notified.',
+    return:   'Done. The applicant has been notified.'
+  };
+
+  // --- Keyword-based intent classifier (agri vocabulary, plural-tolerant)
+  function classifyIntent(text) {
+    var t = (' ' + text.toLowerCase() + ' ').replace(/[^\w\s']/g, ' ');
+    // Simple contains() helper — forgiving match
+    function has() {
+      for (var i = 0; i < arguments.length; i++) {
+        var w = ' ' + arguments[i] + ' ';
+        if (t.indexOf(w) !== -1) return true;
+      }
+      return false;
+    }
+    // Starts-with-root helper — matches word AND common plural / suffix forms
+    function root() {
+      for (var i = 0; i < arguments.length; i++) {
+        var w = arguments[i];
+        // Match if any word in text starts with this root
+        var re = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[a-z]*\\b');
+        if (re.test(t)) return true;
+      }
+      return false;
+    }
+
+    var intent = (function () {
+      // Control intents first
+      if (has('cancel', 'never mind', 'stop', 'forget it', 'forget that'))                    return '__cancel';
+      if (has('confirm', 'yes', 'go ahead', 'do it', 'face id', 'sign', 'approve it', 'send it', 'send now')) return '__confirm';
+
+      // Agri topics — ordered most-specific first so "pest" wins over "alert"
+      if (root('weather', 'forecast', 'temperature', 'rain', 'frost', 'storm', 'wind'))       return 'weather';
+      if (has('groundwater', 'ground water', 'water level', 'water levels', 'aquifer', 'drought') || root('well')) return 'groundwater';
+      if (root('pest', 'locust', 'disease', 'outbreak', 'insect', 'blight', 'infestation'))   return 'pests';
+      if (has('al harthy', 'harthy') || root('subsidy', 'subsidies', 'grant', 'funding', 'application', 'eligibility')) return 'subsidy';
+      if (root('yield', 'harvest', 'season') || has('crop comparison', 'crop output'))        return 'yield';
+      if (has('tomato', 'onion', 'banana', 'wholesale', 'market') || root('price', 'rate'))   return 'prices';
+      if (root('inspection', 'visit') || has('schedule today', 'today\'s visits', 'my visits')) return 'inspections';
+      if (has('water allocation', 'water quota', 'water budget', 'irrigation', 'allocate'))   return 'water';
+      if (has('advisory', 'send message', 'tell farmers', 'tell the farmers', 'notify farmers') || root('alert')) return 'advisory';
+
+      if (has('ahmed', 'handover', 'hand over', 'while i') || root('delegate'))               return 'delegate';
+      if (root('memory', 'remember', 'preference') || has('learned', 'know about me'))        return 'memory';
+      if (root('return', 'reject', 'resubmit') || has('send back', 'ask for'))                return 'decision';
+
+      if (has('attention', 'pending', 'queue', 'plate', 'morning', 'what do i have') || root('brief', 'today', 'summary', 'summarize', 'summarise')) return 'brief';
+
+      return 'brief'; // default
+    })();
+
+    console.log('[companion] intent:', intent, '← "' + text + '"');
+    return intent;
+  }
+
+  // Core dispatcher: user prompt → thinking → typing indicator → widget + speak
+  function runIntent(stepId, options) {
+    options = options || {};
+    if (stepId === '__confirm') { return handleVoiceConfirm(); }
+    if (stepId === '__cancel') {
+      if (synth) synth.cancel();
+      stopTtsAnim();
+      orb.setState('idle'); setStatus('');
+      return;
+    }
+    var step = STEPS[stepId]; if (!step) return;
+    if (busy) return;
+    busy = true;
+    if (options.showUserMsg) append(userMsg(step.user));
+    orb.setState('thinking'); setStatus('Writing response…');
+
+    // Insert typing indicator while the "response is being written"
+    var typingEl = document.createElement('div');
+    typingEl.className = 'typing-indicator';
+    typingEl.innerHTML = '<span></span><span></span><span></span>';
+    canvas.appendChild(typingEl);
+    updateStageState();
+    setTimeout(function () { canvas.scrollTop = canvas.scrollHeight; }, 20);
+
+    setTimeout(function () {
+      try {
+        if (typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+        orb.setState('idle'); setStatus('');
+        append(W[step.widget]());
+        addHistory(stepId, options.userText || lastUserText || step.user);
+        speak(SPOKEN[step.widget] || '');
+      } catch (err) {
+        console.error('[companion] widget render failed for', stepId, err);
+        setStatus('Something went wrong');
+        setTimeout(function () { setStatus(''); }, 2000);
+      } finally {
+        busy = false;  // ALWAYS release the busy lock
+      }
+    }, step.think);
+  }
+
+  // Voice "confirm" — find the most recent widget that has a Face ID button and trigger it
+  function handleVoiceConfirm() {
+    var btns = canvas.querySelectorAll('[data-faceid]');
+    if (!btns.length) { setStatus('Nothing to confirm'); setTimeout(function(){ setStatus(''); }, 1500); return; }
+    btns[btns.length - 1].click();
+  }
+
+  // Legacy chip dispatch — uses the user bubble too
+  function runPrompt(id) { runIntent(id, { showUserMsg: true }); }
+
+  // ---------- Press-and-hold voice recognition ----------
+  var recognizer = null;
+  var capturedText = '';  // accumulated transcript (hidden until user releases)
+
+  function endRecognition() {
+    if (recognizer) { try { recognizer.stop(); } catch (e) {} }
+    // onend will fire; final text handling happens there
+  }
+
+  function startRecognition() {
+    if (!SpeechRec) {
+      // Fallback: just show a brief
+      var intent = 'brief';
+      append(userMsg('[voice unavailable]'));
+      runIntent(intent);
+      return;
+    }
+    if (busy) return;
+    if (synth) synth.cancel();
+    stopTtsAnim();
+
+    recognizer = new SpeechRec();
+    recognizer.continuous = false;
+    recognizer.interimResults = true;
+    recognizer.lang = 'en-US';
+
+    talkBtn.classList.add('recording');
+    inputBar.classList.add('recording');
+    orb.setState('listening');
+    setStatus('Listening…');
+    startMicAnalyser();
+    capturedText = '';
+
+    recognizer.onresult = function (e) {
+      // Accumulate but do NOT display — the user doesn't want live transcript.
+      var txt = '';
+      for (var i = 0; i < e.results.length; i++) {
+        txt += e.results[i][0].transcript;
+      }
+      capturedText = txt;
+    };
+
+    recognizer.onerror = function (e) {
+      talkBtn.classList.remove('recording');
+      inputBar.classList.remove('recording');
+      stopMicAnalyser();
+      orb.setState('idle');
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        setStatus('Mic permission denied');
+      } else if (e.error === 'no-speech') {
+        setStatus('I didn\'t catch that');
+      } else {
+        setStatus('Voice error: ' + e.error);
+      }
+      setTimeout(function () { setStatus(''); }, 2200);
+    };
+
+    recognizer.onend = function () {
+      stopMicAnalyser();
+      talkBtn.classList.remove('recording');
+      inputBar.classList.remove('recording');
+
+      var finalText = (capturedText || '').trim();
+      capturedText = '';
+
+      if (!finalText) {
+        orb.setState('idle'); setStatus('');
+        return;
+      }
+
+      // Now — and only now — show the user's message in the canvas
+      append(userMsg(finalText));
+      lastUserText = finalText;
+
+      var intent = classifyIntent(finalText);
+      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); return; }
+      runIntent(intent, { userText: finalText });
+    };
+
+    try { recognizer.start(); }
+    catch (e) {
+      talkBtn.classList.remove('recording');
+      inputBar.classList.remove('recording');
+      stopMicAnalyser();
+      orb.setState('idle');
+      setStatus('');
+    }
+  }
+
+  // Press-and-hold handlers — start on down, stop on up/leave/cancel
+  function onTalkDown(e) { e.preventDefault(); startRecognition(); }
+  function onTalkUp(e)   { e.preventDefault(); endRecognition(); }
+  talkBtn.addEventListener('pointerdown', onTalkDown);
+  talkBtn.addEventListener('pointerup',   onTalkUp);
+  talkBtn.addEventListener('pointercancel', onTalkUp);
+  talkBtn.addEventListener('pointerleave', function (e) {
+    if (talkBtn.classList.contains('recording')) endRecognition();
+  });
+
+  // --- Keyboard / voice mode toggle ---
+  var inputBar      = document.getElementById('inputBar');
+  var toKeyboardBtn = document.getElementById('toKeyboardBtn');
+  var toVoiceBtn    = document.getElementById('toVoiceBtn');
+  var textInput     = document.getElementById('textInput');
+
+  function switchToKeyboard() {
+    // If a recognition is in flight, cancel it cleanly before swapping modes.
+    if (talkBtn.classList.contains('recording')) endRecognition();
+    if (synth) synth.cancel();
+    inputBar.classList.add('typing');
+    setTimeout(function () { textInput.focus(); }, 0);
+  }
+  function switchToVoice() {
+    inputBar.classList.remove('typing');
+    textInput.blur();
+  }
+
+  toKeyboardBtn.addEventListener('click', switchToKeyboard);
+  toVoiceBtn.addEventListener('click', switchToVoice);
+
+  function submitTypedText() {
+    var finalText = (textInput.value || '').trim();
+    if (!finalText || busy) return;
+    textInput.value = '';
+
+    append(userMsg(finalText));
+    lastUserText = finalText;
+
+    var intent = classifyIntent(finalText);
+    if (intent === '__cancel') { orb.setState('idle'); setStatus(''); return; }
+    runIntent(intent, { userText: finalText });
+  }
+
+  textInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitTypedText(); }
+  });
+
+  // --- Cheatsheet: click a phrase to run it through the same pipeline as voice/typing ---
+  document.querySelectorAll('.cheatsheet .cs-item').forEach(function (el) {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function () {
+      if (busy) return;
+      var phrase = el.textContent.replace(/^[\s"'“”]+|[\s"'“”]+$/g, '').replace(/\s*\/\s*.*$/, '');
+      append(userMsg(phrase));
+      lastUserText = phrase;
+      var intent = classifyIntent(phrase);
+      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); return; }
+      runIntent(intent, { userText: phrase });
+    });
+  });
+
+  // Show a hint if speech recognition isn't supported
+  if (!SpeechRec) {
+    var hint = document.createElement('div');
+    hint.className = 'voice-unavail';
+    hint.textContent = 'Voice input not available in this browser — use the chips or text input.';
+    canvas.parentNode.insertBefore(hint, canvas.nextSibling);
+  }
+
+  canvas.addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-prompt]');
+    if (chip) { runPrompt(chip.dataset.prompt); return; }
+
+    var decide = e.target.closest('[data-decide]');
+    if (decide) { runPrompt('decision'); return; }
+
+    var faceid = e.target.closest('[data-faceid]');
+    if (faceid) {
+      busy = true; clearSuggestions();
+      setStatus('Confirming with Face ID…');
+      orb.setState('thinking');
+      var kind = faceid.dataset.faceid;
+      setTimeout(function () {
+        orb.setState('idle'); setStatus('');
+        if (kind === 'bulk') {
+          append(widget('Done',
+            '<div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-weight:700">✓</div>' +
+            '<div class="widget-title" >12 renewals approved</div></div>' +
+            '<div class="widget-body">Licences issued and applicants notified. Each approval logged individually with your Face ID.</div>'));
+        } else if (kind === 'delegate') {
+          append(widget('Done',
+            '<div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-weight:700">✓</div>' +
+            '<div class="widget-title" >Delegated to Ahmed</div></div>' +
+            '<div class="widget-body">Ahmed has been notified. 22 open requests moved with your handover notes.</div>'));
+        } else {
+          append(W.confirm());
+        }
+        speak(SPOKEN_CONFIRM[kind] || 'Done.');
+        busy = false;
+      }, 1100);
+      return;
+    }
+
+    var langBtn = e.target.closest('[data-lang]');
+    if (langBtn) {
+      var w = langBtn.closest('[data-widget="decision"]');
+      if (!w) return;
+      w.querySelectorAll('[data-lang]').forEach(function (b) { b.classList.toggle('on', b === langBtn); });
+      w.querySelectorAll('[data-lang-body]').forEach(function (b) {
+        b.style.display = b.dataset.langBody === langBtn.dataset.lang ? '' : 'none';
+      });
+      return;
+    }
+
+    var footerBtn = e.target.closest('[data-footer]');
+    if (footerBtn) {
+      var kind = footerBtn.dataset.footer;
+      if (kind === 'dismiss') {
+        var w = footerBtn.closest('.widget');
+        if (w) { w.style.animation = 'w-in .2s reverse'; setTimeout(function () { w.remove(); updateStageState(); }, 180); }
+      } else if (kind === 'pin') {
+        footerBtn.classList.toggle('pinned');
+      } else if (kind === 'save' || kind === 'export' || kind === 'undo') {
+        var original = footerBtn.innerHTML;
+        footerBtn.style.color = 'var(--ok)';
+        footerBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg> ' + (kind === 'undo' ? 'Undone' : kind.charAt(0).toUpperCase() + kind.slice(1) + 'd');
+        setTimeout(function () {
+          if (kind !== 'undo') { footerBtn.style.color = ''; footerBtn.innerHTML = original; }
+        }, 1400);
+      }
+      return;
+    }
+
+    var mem = e.target.closest('[data-clear-mem]');
+    if (mem) {
+      var item = mem.closest('.memory-item');
+      if (item) { item.style.opacity = '0.4'; mem.textContent = 'Cleared'; mem.disabled = true; }
+      return;
+    }
+  });
+
+  // Voice-only: no starter chips. The orb sits alone in the centre until the user taps the mic.
+})();
+
+</script>
+</body>
+</html>
