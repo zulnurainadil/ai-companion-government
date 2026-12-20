@@ -2554,56 +2554,53 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     if (!SpeechRec) return;
     if (isListeningActive) return;
 
-    // Start mic analyser first (Chrome needs getUserMedia active), then recognition
-    startMicAnalyser(function () {
-      var rec = new SpeechRec();
-      rec.continuous = false;
-      rec.interimResults = true;
-      rec.lang = 'en-US';
-      activeRecognizer = rec;
-      isListeningActive = true;
+    // Start recognition DIRECTLY — no async getUserMedia wrapper.
+    // Mobile Chrome requires rec.start() in the same call stack as the user gesture.
+    var rec = new SpeechRec();
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.lang = 'en-US';
+    activeRecognizer = rec;
+    isListeningActive = true;
 
-      orb.setState('listening');
-      setStatus('');
-      hideControls();
+    orb.setState('listening');
+    setStatus('');
+    hideControls();
 
-      var text = '';
+    var text = '';
 
-      rec.onresult = function (e) {
-        text = '';
-        for (var i = 0; i < e.results.length; i++) {
-          text += e.results[i][0].transcript;
-        }
-      };
-
-      rec.onerror = function () { /* let onend handle */ };
-
-      rec.onend = function () {
-        stopMicAnalyser();
-        activeRecognizer = null;
-        isListeningActive = false;
-        text = text.trim();
-
-        if (!text) {
-          orb.setState('idle'); setStatus(''); showControls();
-          return;
-        }
-
-        append(userMsg(text));
-        lastUserText = text;
-        var intent = classifyIntent(text);
-        if (intent === '__cancel') { orb.setState('idle'); setStatus(''); showControls(); return; }
-        runIntent(intent, { userText: text });
-      };
-
-      try { rec.start(); }
-      catch (e) {
-        stopMicAnalyser();
-        activeRecognizer = null;
-        isListeningActive = false;
-        orb.setState('idle'); setStatus(''); showControls();
+    rec.onresult = function (e) {
+      text = '';
+      for (var i = 0; i < e.results.length; i++) {
+        text += e.results[i][0].transcript;
       }
-    });
+    };
+
+    rec.onerror = function () { /* let onend handle */ };
+
+    rec.onend = function () {
+      activeRecognizer = null;
+      isListeningActive = false;
+      text = text.trim();
+
+      if (!text) {
+        orb.setState('idle'); setStatus(''); showControls();
+        return;
+      }
+
+      append(userMsg(text));
+      lastUserText = text;
+      var intent = classifyIntent(text);
+      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); showControls(); return; }
+      runIntent(intent, { userText: text });
+    };
+
+    try { rec.start(); }
+    catch (e) {
+      activeRecognizer = null;
+      isListeningActive = false;
+      orb.setState('idle'); setStatus(''); showControls();
+    }
   }
 
   // Stop any active recognition
