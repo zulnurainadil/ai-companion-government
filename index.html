@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -285,6 +285,33 @@
     height: calc(var(--orb-size) * 0.55);
   }
 
+  /* Greeting block — sits above the orb inside orb-box (flex column) */
+  .greeting-block {
+    text-align: center;
+    max-width: 260px;
+    margin: 0 auto 18px;
+    opacity: 1;
+    transition: opacity .5s;
+  }
+  .greeting-block:empty { display: none; }
+  .stage.has-widgets .greeting-block { opacity: 0; pointer-events: none; height: 0; margin: 0; overflow: hidden; }
+
+  .greeting-emoji {
+    font-size: 28px; line-height: 1;
+    margin-bottom: 8px;
+  }
+  .greeting-hello {
+    font-size: 18px; font-weight: 700; line-height: 1.2;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  .greeting-sub {
+    font-size: 12px; font-weight: 400; line-height: 1.5;
+    color: #a3b1d6;
+  }
+  :root[data-theme="light"] .greeting-hello { color: #1e1b4b; }
+  :root[data-theme="light"] .greeting-sub { color: #475569; }
+
   .status-text {
     font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--muted);
     min-height: 1.3em; letter-spacing: 0.2px; transition: opacity .25s, color .25s;
@@ -297,7 +324,7 @@
   .canvas {
     position: absolute; left: 0; right: 0; bottom: 0; top: 60%;
     overflow-y: auto; overflow-x: hidden;
-    padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 12px;
+    padding: 10px 16px 80px; display: flex; flex-direction: column; gap: 12px;
     scroll-behavior: smooth;
     mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 100%);
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 100%);
@@ -521,124 +548,58 @@
   .chip:hover { background: rgba(146, 173, 232, 0.18); border-color: rgba(146, 173, 232, 0.4); }
   .chip.accent { border-color: var(--ai-line); background: var(--ai-bg); color: var(--ai-ink); }
 
-  .input-bar {
-    flex-shrink: 0; padding: 14px 14px 26px;
-    display: flex; align-items: center; justify-content: center; gap: 8px; /* centre the small button */
-    background:
-      radial-gradient(ellipse 110% 180% at 50% 100%, rgba(139, 92, 246, 0.22) 0%, rgba(167, 139, 250, 0.08) 35%, transparent 65%),
-      linear-gradient(180deg, transparent 0%, rgba(10, 21, 41, 0.75) 40%, var(--phone-bg) 100%);
-    border-top: 1px solid var(--line);
+  /* ---------- Floating controls: mute + keyboard ---------- */
+  .float-controls {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 12px; z-index: 10;
+    opacity: 1; transition: opacity .3s;
+    pointer-events: auto;
   }
+  .scr.hide-controls .float-controls { opacity: 0; pointer-events: none; }
 
-  /* Small circular icon button used for keyboard/mic toggle */
-  .mode-btn {
-    flex: 0 0 auto;
-    width: 38px; height: 38px;
+  .float-btn {
+    width: 42px; height: 42px;
     display: inline-grid; place-items: center;
-    background: rgba(167, 139, 250, 0.12);
-    border: 1px solid rgba(167, 139, 250, 0.35);
+    background: rgba(167, 139, 250, 0.10);
+    border: 1px solid rgba(167, 139, 250, 0.30);
     color: #d6ccff;
     border-radius: 50%;
     cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     transition: background .15s, border-color .15s, color .15s, transform .12s;
   }
-  .mode-btn:hover { background: rgba(167, 139, 250, 0.22); border-color: rgba(196, 181, 253, 0.55); color: #ffffff; }
-  .mode-btn:active { transform: scale(0.92); }
-  .mode-btn svg { width: 18px; height: 18px; }
+  .float-btn:hover { background: rgba(167, 139, 250, 0.22); border-color: rgba(196, 181, 253, 0.55); color: #fff; }
+  .float-btn:active { transform: scale(0.92); }
+  .float-btn svg { width: 18px; height: 18px; }
+  .float-btn.muted svg polygon { fill: currentColor; opacity: .5; }
 
-  /* Text-mode input that replaces the talk button */
+  /* Typing bar — slides up from bottom */
+  .typing-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px 26px;
+    background: linear-gradient(180deg, transparent, var(--phone-bg) 30%);
+    z-index: 12;
+    transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.2,.7,.3,1);
+    pointer-events: none;
+  }
+  .typing-bar.open { transform: translateY(0); pointer-events: auto; }
+
   .text-input {
     flex: 1 1 auto;
-    min-height: 44px;
-    padding: 10px 14px;
-    background: rgba(255,255,255,0.05);
+    min-height: 40px;
+    padding: 9px 14px;
+    background: rgba(255,255,255,0.06);
     border: 1px solid rgba(167, 139, 250, 0.35);
     border-radius: 999px;
     color: var(--text);
-    font-size: 14px; font-weight: 500; line-height: 1.3; font-family: inherit;
+    font-size: 13px; font-weight: 500; line-height: 1.3;
     outline: none;
     transition: border-color .15s, background .15s;
   }
   .text-input::placeholder { color: var(--muted); }
   .text-input:focus { border-color: rgba(196, 181, 253, 0.70); background: rgba(255,255,255,0.08); }
-
-  /* Mode visibility: .input-bar swaps between .voice-mode (default) and .typing-mode */
-  .input-bar .typing-only { display: none; }
-  .input-bar.typing .voice-only { display: none; }
-  .input-bar.typing .typing-only { display: inline-grid; }
-  .input-bar.typing .text-input { display: block; }
-
-  /* Talk button: small centred pill by default. Grows to full width when pressed.
-     Glows outward with --voice-level while recording. */
-  .talk-btn {
-    position: relative; overflow: hidden;
-    width: 140px; min-height: 48px; flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(167, 139, 250, 0.14));
-    border: 1px solid rgba(167, 139, 250, 0.45);
-    border-radius: 999px;
-    color: #e0dbff;
-    font-size: 13.5px; font-weight: 600; line-height: 1; font-family: inherit;
-    letter-spacing: 0.2px;
-    cursor: pointer; user-select: none; -webkit-user-select: none;
-    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.22);
-    transition: width 0.45s cubic-bezier(.2, .7, .3, 1),
-                background .25s, border-color .25s;
-  }
-
-  /* Recording: expand to fill remaining space in the input bar (never overflow the phone frame).
-     We hide the sibling keyboard icon via .input-bar.recording below so this button owns the row. */
-  .talk-btn.recording {
-    width: 100%; flex: 1 1 auto;
-    background: linear-gradient(135deg, rgba(167, 139, 250, 0.38), rgba(139, 92, 246, 0.28));
-    border-color: rgba(196, 181, 253, 0.70);
-    color: #ffffff;
-    box-shadow:
-      0 5px 18px  rgba(139, 92, 246, calc(0.16 + var(--voice-level) * 0.18)),
-      0 0 calc(10px + var(--voice-level) * 20px) rgba(167, 139, 250, calc(0.08 + var(--voice-level) * 0.15)),
-      0 0 calc(16px + var(--voice-level) * 28px) rgba(236, 72, 153, calc(0.03 + var(--voice-level) * 0.09)),
-      0 0 calc(22px + var(--voice-level) * 36px) rgba(99, 102, 241, calc(0.02 + var(--voice-level) * 0.07));
-  }
-
-  /* While recording, hide the keyboard-toggle icon so the talk button spans the row cleanly */
-  .input-bar.recording .mode-btn { display: none; }
-
-  /* Bars canvas fills the whole button as a background layer. mix-blend-mode: lighten
-     drops the opaque black of the source canvas so only the coloured bars show. */
-  .talk-btn .talk-bars {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    display: block;
-    mix-blend-mode: lighten;
-    opacity: 0.35;
-    transition: opacity .3s;
-    pointer-events: none;
-  }
-  .talk-btn.recording .talk-bars { opacity: 0.95; }
-
-  /* Text hides while recording — "Listening…" status under the orb takes over */
-  .talk-btn .talk-label {
-    position: relative; z-index: 1;
-    opacity: 1; transition: opacity .2s;
-  }
-  .talk-btn.recording .talk-label { opacity: 0; }
-
-  .mute-btn {
-    width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; flex: none;
-    display: grid; place-items: center; color: var(--muted);
-    background: transparent;
-    transition: color .15s, background .15s;
-  }
-  .mute-btn:hover { color: var(--text); background: rgba(255,255,255,.04); }
-  .mute-btn.muted { color: var(--bad); }
-  .mute-btn.muted svg { opacity: .55; }
-  .mute-btn.muted::after {
-    content: ""; position: absolute; width: 22px; height: 2px;
-    background: var(--bad); transform: rotate(-35deg);
-    border-radius: 1px;
-    pointer-events: none;
-  }
-  .mute-btn { position: relative; }
 
   .voice-unavail {
     text-align: center; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--warn);
@@ -906,39 +867,18 @@
   .history-scrim.open { opacity: 1; pointer-events: auto; }
 
   /* ===== Light-theme adjustments (scoped to the phone frame) ===== */
-  :root[data-theme="light"] .input-bar {
-    background:
-      radial-gradient(ellipse 110% 180% at 50% 100%, rgba(124, 58, 237, 0.14) 0%, rgba(167, 139, 250, 0.04) 35%, transparent 65%),
-      linear-gradient(180deg, transparent 0%, rgba(246, 247, 251, 0.6) 40%, var(--phone-bg) 100%);
-    border-top: 1px solid rgba(15, 23, 42, 0.10);
-  }
-  :root[data-theme="light"] .talk-btn {
-    background: linear-gradient(135deg, rgba(167, 139, 250, 0.18), rgba(236, 72, 153, 0.08));
-    border: 1px solid rgba(124, 58, 237, 0.45);
-    color: #5b21b6;
-    box-shadow: 0 5px 16px rgba(124, 58, 237, 0.14);
-  }
-  :root[data-theme="light"] .talk-btn.recording {
-    background: linear-gradient(135deg, rgba(124, 58, 237, 0.30), rgba(167, 139, 250, 0.22));
-    border-color: rgba(124, 58, 237, 0.75);
-    color: #ffffff;
-    box-shadow:
-      0 5px 18px rgba(124, 58, 237, calc(0.22 + var(--voice-level) * 0.20)),
-      0 0 calc(10px + var(--voice-level) * 24px) rgba(167, 139, 250, calc(0.14 + var(--voice-level) * 0.20)),
-      0 0 calc(16px + var(--voice-level) * 32px) rgba(236, 72, 153, calc(0.04 + var(--voice-level) * 0.12));
-  }
-  /* Hide the dark-bg mini bars in light theme (mix-blend-mode: lighten only works on dark) */
-  :root[data-theme="light"] .talk-btn .talk-bars { display: none; }
-
-  :root[data-theme="light"] .mode-btn {
+  :root[data-theme="light"] .float-btn {
     background: rgba(124, 58, 237, 0.08);
     border-color: rgba(124, 58, 237, 0.30);
     color: #5b21b6;
   }
-  :root[data-theme="light"] .mode-btn:hover {
+  :root[data-theme="light"] .float-btn:hover {
     background: rgba(124, 58, 237, 0.16);
     border-color: rgba(124, 58, 237, 0.55);
     color: #4c1d95;
+  }
+  :root[data-theme="light"] .typing-bar {
+    background: linear-gradient(180deg, transparent, var(--phone-bg) 30%);
   }
   :root[data-theme="light"] .text-input {
     background: rgba(255,255,255,0.75);
@@ -1018,27 +958,6 @@
   <p class="cs-sub">Hold the Tap-to-talk button (or use the keyboard icon to type) and say one of these.</p>
 
   <div class="cs-section">
-    <div class="cs-title"><span class="cs-ic">🌤</span> Field conditions</div>
-    <ul class="cs-list">
-      <li class="cs-item">"What's the weather today?"</li>
-      <li class="cs-item">"Any frost warnings?"</li>
-      <li class="cs-item">"How is groundwater?"</li>
-      <li class="cs-item">"Show water allocation"</li>
-    </ul>
-  </div>
-
-  <div class="cs-section">
-    <div class="cs-title"><span class="cs-ic">🌾</span> Crops &amp; pests</div>
-    <ul class="cs-list">
-      <li class="cs-item">"Any pest alerts?"</li>
-      <li class="cs-item">"Locust outbreak"</li>
-      <li class="cs-item">"Compare crop yields"</li>
-      <li class="cs-item">"Market prices"</li>
-      <li class="cs-item">"Onion price"</li>
-    </ul>
-  </div>
-
-  <div class="cs-section">
     <div class="cs-title"><span class="cs-ic">📋</span> My day</div>
     <ul class="cs-list">
       <li class="cs-item">"Brief me"</li>
@@ -1056,6 +975,46 @@
       <li class="cs-item">"Return it" / "Reject"</li>
       <li class="cs-item">"Approve it" / "Yes"</li>
       <li class="cs-item">"Cancel" / "Never mind"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">📂</span> Admin</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Look up a farmer"</li>
+      <li class="cs-item">"Show licenses"</li>
+      <li class="cs-item">"Submit my report"</li>
+      <li class="cs-item">"Show the budget"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">📡</span> Outreach</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Show training programs"</li>
+      <li class="cs-item">"Compliance status"</li>
+      <li class="cs-item">"Department updates"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">🌤</span> Field conditions</div>
+    <ul class="cs-list">
+      <li class="cs-item">"What's the weather today?"</li>
+      <li class="cs-item">"Any frost warnings?"</li>
+      <li class="cs-item">"How is groundwater?"</li>
+      <li class="cs-item">"Show water allocation"</li>
+    </ul>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-title"><span class="cs-ic">🌾</span> Crops &amp; pests</div>
+    <ul class="cs-list">
+      <li class="cs-item">"Any pest alerts?"</li>
+      <li class="cs-item">"Locust outbreak"</li>
+      <li class="cs-item">"Compare crop yields"</li>
+      <li class="cs-item">"Market prices"</li>
+      <li class="cs-item">"Onion price"</li>
     </ul>
   </div>
 
@@ -1082,31 +1041,17 @@
       <div class="bg-stars"></div>
     </div>
 
-    <div class="status-bar" aria-hidden="true">
-      <span>9:41</span>
-      <span class="right">•••• 5G 100%</span>
-    </div>
-
-    <header class="app-header">
-      <div class="heading">
-        <div class="eyebrow">Agriculture · Field Ops</div>
-        <div class="title">Good morning, Fatma</div>
-      </div>
-      <div class="header-actions">
-        <button type="button" class="header-btn" id="historyBtn" aria-label="Conversation history">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
-        </button>
-        <button type="button" class="header-btn" id="themeBtn" aria-label="Toggle theme">
-          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-        <div class="avatar" aria-label="Fatma Al Balushi">FB</div>
-      </div>
-    </header>
+    <!-- Top bar removed — clean immersive orb experience -->
 
     <!-- Main stage: orb centered vertically, widget canvas floats up from bottom -->
     <div class="stage">
       <div class="orb-area">
         <div class="orb-box">
+          <div class="greeting-block" id="greetingBlock" aria-live="polite">
+            <div class="greeting-emoji" id="greetingEmoji"></div>
+            <div class="greeting-hello" id="greetingHello"></div>
+            <div class="greeting-sub" id="greetingSub"></div>
+          </div>
           <div class="companion-orb" id="orb" aria-label="Companion orb">
             <div class="orb-aura" aria-hidden="true"></div>
             <canvas id="orbCanvas" aria-hidden="true"></canvas>
@@ -1120,22 +1065,20 @@
       </div>
     </div>
 
-    <div class="input-bar" id="inputBar">
-      <!-- Voice mode: keyboard icon (switch to text) + big talk button -->
-      <button type="button" class="mode-btn voice-only" id="toKeyboardBtn" aria-label="Switch to keyboard input">
+    <!-- Floating controls — only Mute + Keyboard, hidden during speaking/thinking -->
+    <div class="float-controls" id="floatControls">
+      <button type="button" class="float-btn" id="toKeyboardBtn" aria-label="Switch to keyboard input">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2.5" y="6" width="19" height="12" rx="2"></rect>
           <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"></path>
         </svg>
       </button>
-      <button type="button" class="talk-btn voice-only" id="talkBtn" aria-label="Press and hold to talk">
-        <canvas class="talk-bars" id="miniBars" aria-hidden="true"></canvas>
-        <span class="talk-label">Tap to talk</span>
-      </button>
+    </div>
 
-      <!-- Typing mode: text input + mic icon (switch back to voice) -->
-      <input type="text" class="text-input typing-only" id="textInput" placeholder="Type a message…" autocomplete="off" />
-      <button type="button" class="mode-btn typing-only" id="toVoiceBtn" aria-label="Switch to voice input">
+    <!-- Typing overlay — slides up when keyboard icon tapped -->
+    <div class="typing-bar" id="typingBar">
+      <input type="text" class="text-input" id="textInput" placeholder="Type a message…" autocomplete="off" />
+      <button type="button" class="float-btn" id="toVoiceBtn" aria-label="Switch to voice">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="12" rx="3"></rect>
           <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"></path>
@@ -1691,16 +1634,96 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   function hexToLinear(h) { var r = hexToRgb255(h); return [srgbChanToLinear(r[0]), srgbChanToLinear(r[1]), srgbChanToLinear(r[2])]; }
   // Two orb palettes — one for each theme
   var THEMES = {
-    dark: {  // Deep indigo sphere + pale lavender bars — sits on dark phone bg
+    dark: {
       orbA:'#1e1b4b', orbC:'#312e81', orbD:'#4c1d95', orbB:'#2e1065',
       bars:['#c4b5fd','#a78bfa','#8b5cf6'], warm:'#fef3c7', cool:'#e0e7ff'
     },
-    light: { // Medium purple sphere + very bright bars — reads well on light phone bg
+    light: {
       orbA:'#6d28d9', orbC:'#7c3aed', orbD:'#8b5cf6', orbB:'#a78bfa',
       bars:['#faf5ff','#f3e8ff','#e9d5ff'], warm:'#fef3c7', cool:'#f0ebff'
     }
   };
-  var THEME = THEMES.dark;
+
+  // 3 color palettes that cross-fade smoothly while the orb is active
+  var ORB_PALETTES = [
+    { // Lavender (default)
+      orbA:'#6d28d9', orbC:'#7c3aed', orbD:'#8b5cf6', orbB:'#a78bfa',
+      bars:['#faf5ff','#f3e8ff','#e9d5ff'], warm:'#fef3c7', cool:'#f0ebff'
+    },
+    { // Ocean teal
+      orbA:'#0e4b6e', orbC:'#0d6e8a', orbD:'#0891b2', orbB:'#22d3ee',
+      bars:['#e0f7ff','#bae8fd','#7dd3fc'], warm:'#fde68a', cool:'#cffafe'
+    },
+    { // Fields at dawn (green / amber)
+      orbA:'#064e3b', orbC:'#065f46', orbD:'#047857', orbB:'#10b981',
+      bars:['#ecfdf5','#d1fae5','#a7f3d0'], warm:'#fcd34d', cool:'#d1fae5'
+    }
+  ];
+
+  // Parse all palette hex values to numeric RGB once (for fast lerp)
+  var ORB_PAL_RGB = ORB_PALETTES.map(function (p) {
+    return {
+      orbA: hexToRgb255(p.orbA), orbB: hexToRgb255(p.orbB),
+      orbC: hexToRgb255(p.orbC), orbD: hexToRgb255(p.orbD),
+      bar0: hexToRgb255(p.bars[0]), bar1: hexToRgb255(p.bars[1]), bar2: hexToRgb255(p.bars[2]),
+      warm: hexToRgb255(p.warm), cool: hexToRgb255(p.cool)
+    };
+  });
+
+  function lerpColor(a, b, t) {
+    return [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t
+    ];
+  }
+  function rgb255ToLinear(c) {
+    return [srgbChanToLinear(c[0]), srgbChanToLinear(c[1]), srgbChanToLinear(c[2])];
+  }
+
+  var orbCycleRaf = null;
+  var orbCycleActive = false;
+  var CYCLE_DURATION = 3500; // ms per palette transition
+
+  function startOrbCycling() {
+    if (orbCycleActive) return;
+    orbCycleActive = true;
+    var startTime = performance.now();
+
+    (function tick(now) {
+      if (!orbCycleActive) return;
+      var elapsed = now - startTime;
+      var totalLen = ORB_PAL_RGB.length;
+      // Continuous progress through all palettes (loops)
+      var progress = (elapsed / CYCLE_DURATION) % totalLen;
+      var idxA = Math.floor(progress) % totalLen;
+      var idxB = (idxA + 1) % totalLen;
+      var t = progress - Math.floor(progress); // 0..1 fractional blend
+
+      var a = ORB_PAL_RGB[idxA], b = ORB_PAL_RGB[idxB];
+
+      // Lerp every color channel and apply
+      orb.setOrbA(rgb255ToLinear(lerpColor(a.orbA, b.orbA, t)));
+      orb.setOrbB(rgb255ToLinear(lerpColor(a.orbB, b.orbB, t)));
+      orb.setOrbC(rgb255ToLinear(lerpColor(a.orbC, b.orbC, t)));
+      orb.setOrbD(rgb255ToLinear(lerpColor(a.orbD, b.orbD, t)));
+      orb.setBandColor(0, lerpColor(a.bar0, b.bar0, t));
+      orb.setBandColor(1, lerpColor(a.bar1, b.bar1, t));
+      orb.setBandColor(2, lerpColor(a.bar2, b.bar2, t));
+      orb.setReflWarm(rgb255ToLinear(lerpColor(a.warm, b.warm, t)));
+      orb.setReflCool(rgb255ToLinear(lerpColor(a.cool, b.cool, t)));
+
+      orbCycleRaf = requestAnimationFrame(tick);
+    })(performance.now());
+  }
+
+  function stopOrbCycling() {
+    orbCycleActive = false;
+    if (orbCycleRaf) { cancelAnimationFrame(orbCycleRaf); orbCycleRaf = null; }
+    // Fade back to default palette
+    paint(orb, THEME);
+  }
+  var THEME = THEMES.light;
   function paint(orb, pal) {
     pal = pal || THEME;
     orb.setOrbA(hexToLinear(pal.orbA)); orb.setOrbC(hexToLinear(pal.orbC));
@@ -1717,44 +1740,16 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   var orb = window.createCompanionOrb(orbEl, canvasEl);
   paint(orb); orb.setState('idle');
 
-  // Mini bars in the input pill
-  var mini = document.getElementById('miniBars');
-  var mctx = mini.getContext('2d');
-  var barsCanvas = orb.getBarsCanvas();
-  (function tick() {
-    var rect = mini.getBoundingClientRect();
-    var w = Math.max(2, Math.round(rect.width));
-    var h = Math.max(2, Math.round(rect.height));
-    if (mini.width !== w) mini.width = w;
-    if (mini.height !== h) mini.height = h;
-    mctx.clearRect(0, 0, w, h);
-    mctx.drawImage(barsCanvas, 0, 0, w, h);
-    requestAnimationFrame(tick);
-  })();
-
   var canvas = document.getElementById('canvas');
   var stage = document.querySelector('.stage');
+  var scr = document.querySelector('.scr');
   var statusText = document.getElementById('statusText');
-  var talkBtn = document.getElementById('talkBtn');
-
-  // Theme toggle (light / dark)
-  var themeBtn = document.getElementById('themeBtn');
-  var themeIcon = document.getElementById('themeIcon');
-  var SUN_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
-  var MOON_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-  themeBtn.addEventListener('click', function () {
-    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    if (isLight) {
-      document.documentElement.removeAttribute('data-theme');
-      themeIcon.outerHTML = MOON_ICON.replace('<svg ', '<svg id="themeIcon" ');
-      paint(orb, THEMES.dark);
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-      themeIcon.outerHTML = SUN_ICON.replace('<svg ', '<svg id="themeIcon" ');
-      paint(orb, THEMES.light);
-    }
-    themeIcon = document.getElementById('themeIcon');
-  });
+  var floatControls = document.getElementById('floatControls');
+  var muteBtn = document.getElementById('muteBtn');
+  var typingBar = document.getElementById('typingBar');
+  var toKeyboardBtn = document.getElementById('toKeyboardBtn');
+  var toVoiceBtn = document.getElementById('toVoiceBtn');
+  var textInput = document.getElementById('textInput');
 
   // Human-readable widget names used in the history list
   var STEP_LABELS = {
@@ -1800,7 +1795,7 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     historyScrim.classList.remove('open');
     historyPanel.setAttribute('aria-hidden', 'true');
   }
-  historyBtn.addEventListener('click', openHistory);
+  if (historyBtn) historyBtn.addEventListener('click', openHistory);
   historyClose.addEventListener('click', closeHistory);
   historyScrim.addEventListener('click', closeHistory);
   historyList.addEventListener('click', function (e) {
@@ -1822,9 +1817,17 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   }
 
   // Keep stage class in sync with the orb's state (listening / thinking / idle)
+  // Start/stop color cycling when orb is active
   orbEl.addEventListener('orb-state', function (e) {
     stage.classList.toggle('is-listening', e.detail === 'listening');
     stage.classList.toggle('is-thinking',  e.detail === 'thinking');
+    if (e.detail === 'thinking') hideControls();
+    // Cycle colors while listening or speaking/thinking, stop when idle
+    if (e.detail === 'listening') {
+      startOrbCycling();
+    } else if (e.detail === 'idle') {
+      stopOrbCycling();
+    }
   });
 
   function timeNow() {
@@ -1892,7 +1895,7 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     '</svg>';
   }
 
-  // Morning brief — the daily snapshot for the agri officer
+  // Morning brief — daily snapshot + task checklist for the agri officer
   W.brief = function () {
     return widget('Morning brief',
       '<div class="widget-title">7 things need your attention today</div>' +
@@ -1902,7 +1905,19 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
         '<div class="stat-tile"><span class="stat-head">PEST ALERTS</span><span class="stat-value bad">1</span><span class="stat-trend up">↑ severity</span></div>' +
         '<div class="stat-tile"><span class="stat-head">WATER DISTRICTS</span><span class="stat-value warn">2</span><span class="stat-trend down">↓ critical</span></div>' +
         '<div class="stat-tile"><span class="stat-head">INSPECTIONS</span><span class="stat-value info">4</span><span class="stat-trend flat">today</span></div>' +
-      '</div>', { id: 'brief', type: 'info' });
+      '</div>' +
+      '<div class="widget-title" style="margin-top:4px">Today\'s tasks</div>' +
+      '<div class="check-list">' +
+        '<div class="check fail"><span class="check-icon">!</span>Review and approve 3 pending subsidy applications</div>' +
+        '<div class="check fail"><span class="check-icon">!</span>Respond to Dhofar locust alert — dispatch spray teams</div>' +
+        '<div class="check fail"><span class="check-icon">!</span>Complete 4 scheduled farm inspections (Al Noor, Ibri, Bahla, Rustaq)</div>' +
+        '<div class="check fail"><span class="check-icon">!</span>Check groundwater readings for Al Batinah South & Central</div>' +
+        '<div class="check fail"><span class="check-icon">!</span>Send frost advisory to 340 Nizwa farmers before midnight</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Morning standup with district leads (09:00)</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Review weekly water allocation report</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Update field notes from yesterday\'s Al Kamil visit</div>' +
+      '</div>',
+      { id: 'brief', type: 'info' });
   };
 
   // Weather forecast with 3-day outlook
@@ -2220,6 +2235,222 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
       { id: 'memory', type: 'info' });
   };
 
+  // ---------- Administrative widgets ----------
+
+  // Farm / farmer lookup
+  W.farmer = function () {
+    return widget('Farmer profile · registry',
+      '<div class="farm-card">' +
+        '<div class="farm-avatar" style="border-radius:50%;font-size:16px">🧑‍🌾</div>' +
+        '<div class="farm-info"><div class="farm-name">Khalid Al Harthy</div><div class="farm-meta">ID: FR-2841 · Al Batinah North · Since 2018</div></div>' +
+      '</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="stat-tile"><span class="stat-head">FARM SIZE</span><span class="stat-value">12.5 ha</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">CROPS</span><span class="stat-value">Dates, Lime</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">SUBSIDIES</span><span class="stat-value ok">3 approved</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">LAST VISIT</span><span class="stat-value warn">4 mo ago</span></div>' +
+      '</div>' +
+      '<div class="widget-body"><b>Notes:</b> Drip irrigation upgrade in progress. Water quota compliant. No violations on record.</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">View history</button>' +
+        '<button class="btn primary row">Schedule visit</button>' +
+      '</div>',
+      { id: 'farmer', type: 'info' });
+  };
+
+  // License & permits
+  W.licenses = function () {
+    return widget('Licenses & permits',
+      '<div class="widget-title">Active licenses in your district</div>' +
+      '<div class="widget-body"><b>12</b> expiring this month, <b>3</b> pending renewal review.</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="stat-tile"><span class="stat-head">ACTIVE</span><span class="stat-value ok">342</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">EXPIRING</span><span class="stat-value warn">12</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">PENDING</span><span class="stat-value info">3</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">SUSPENDED</span><span class="stat-value bad">1</span></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:0">' +
+        '<div class="req-row">' +
+          '<span class="pill urgent">EXPIRED</span>' +
+          '<div class="req-info"><div class="req-title">Hassan Al Busaidi — Pesticide permit</div><div class="req-meta">Expired Dec 10 · Wilayat Barka</div></div>' +
+        '</div>' +
+        '<div class="req-row">' +
+          '<span class="pill issues">7 DAYS</span>' +
+          '<div class="req-info"><div class="req-title">Salem Al Rashdi — Farm operating license</div><div class="req-meta">Expires Dec 24 · Wilayat Rustaq</div></div>' +
+        '</div>' +
+        '<div class="req-row">' +
+          '<span class="pill issues">12 DAYS</span>' +
+          '<div class="req-info"><div class="req-title">Fatma Al Zadjali — Organic certification</div><div class="req-meta">Expires Jan 1 · Wilayat Nakhal</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">View all</button>' +
+        '<button class="btn primary row">Send renewal reminders</button>' +
+      '</div>',
+      { id: 'licenses', type: 'action' });
+  };
+
+  // Field report submission
+  W.report = function () {
+    return widget('Field report · submit',
+      '<div class="widget-title">New inspection report</div>' +
+      '<div class="widget-body">I\'ve drafted a report based on today\'s Al Noor farm visit. Review and submit.</div>' +
+      '<div class="doc-card">' +
+        '<div class="doc-icon" style="background:linear-gradient(135deg,#6366f1,#818cf8)">RPT</div>' +
+        '<div class="doc-info">' +
+          '<div class="doc-name">Inspection Report — Al Noor Farm</div>' +
+          '<div class="doc-meta">Dec 17 · Fertilizer compliance · Draft</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="check-list">' +
+        '<div class="check pass"><span class="check-icon">✓</span>Soil samples collected (3 zones)</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Pesticide storage inspected — compliant</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Water meter readings logged</div>' +
+        '<div class="check fail"><span class="check-icon">!</span>Photos pending upload (4 of 8)</div>' +
+        '<div class="check pass"><span class="check-icon">✓</span>Farmer signature obtained</div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">Edit report</button>' +
+        '<button class="btn primary row" data-faceid="report">Submit report</button>' +
+      '</div>',
+      { id: 'report', type: 'action' });
+  };
+
+  // Budget tracker
+  W.budget = function () {
+    var segs = [
+      { label: 'Subsidies disbursed', value: 45, color: '#8b5cf6' },
+      { label: 'Field operations',    value: 25, color: '#6366f1' },
+      { label: 'Training programs',   value: 15, color: '#ec4899' },
+      { label: 'Remaining',           value: 15, color: '#4ade80' }
+    ];
+    var total = 100;
+    var C = 2 * Math.PI * 45;
+    var off = 0;
+    var svg = '<svg viewBox="0 0 110 110" preserveAspectRatio="xMidYMid meet">';
+    svg += '<circle cx="55" cy="55" r="45" fill="none" stroke="rgba(146,173,232,0.10)" stroke-width="11"/>';
+    segs.forEach(function (s) {
+      var len = (s.value / total) * C;
+      svg += '<circle cx="55" cy="55" r="45" fill="none" stroke="' + s.color + '" stroke-width="11"' +
+        ' stroke-dasharray="' + len.toFixed(2) + ' ' + C + '" stroke-dashoffset="' + (-off).toFixed(2) + '"' +
+        ' transform="rotate(-90 55 55)" stroke-linecap="butt"/>';
+      off += len;
+    });
+    svg += '</svg>';
+    return widget('Budget · Q4 FY2026',
+      '<div class="widget-title">85% of quarterly budget utilized</div>' +
+      '<div class="widget-body">On track. 15% remaining covers projected Dec expenses.</div>' +
+      '<div class="donut-widget">' +
+        '<div class="donut-chart">' + svg +
+          '<div class="donut-center"><span class="center-value">85%</span><span class="center-label">spent</span></div>' +
+        '</div>' +
+        '<div class="donut-legend">' +
+          segs.map(function (s) {
+            return '<div class="donut-legend-item"><span class="ll-dot" style="background:' + s.color + '"></span><span class="ll-label">' + s.label + '</span><span class="ll-value">' + s.value + '%</span></div>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="stat-tile"><span class="stat-head">TOTAL BUDGET</span><span class="stat-value">48,500 OMR</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">REMAINING</span><span class="stat-value ok">7,275 OMR</span></div>' +
+      '</div>',
+      { id: 'budget', type: 'data' });
+  };
+
+  // ---------- Outreach widgets ----------
+
+  // Farmer training programs
+  W.training = function () {
+    return widget('Training · upcoming',
+      '<div class="widget-title">3 programs scheduled this month</div>' +
+      '<div class="widget-body">Next session in <b>2 days</b>. 68 farmers registered, 12 spots remaining.</div>' +
+      '<div class="timeline">' +
+        '<div class="timeline-item">' +
+          '<div class="timeline-time">Dec 19</div>' +
+          '<div class="timeline-body"><div class="timeline-title">Drip Irrigation Best Practices</div><div class="timeline-meta"><span>📍 Barka Training Centre</span><span>68 / 80</span></div></div>' +
+          '<span class="timeline-tag" style="color:var(--w-ok);border-color:rgba(74,222,128,0.3)">NEXT</span>' +
+        '</div>' +
+        '<div class="timeline-item">' +
+          '<div class="timeline-time">Dec 23</div>' +
+          '<div class="timeline-body"><div class="timeline-title">Organic Certification Workshop</div><div class="timeline-meta"><span>📍 Virtual · Teams</span><span>42 / 50</span></div></div>' +
+          '<span class="timeline-tag">OPEN</span>' +
+        '</div>' +
+        '<div class="timeline-item">' +
+          '<div class="timeline-time">Dec 28</div>' +
+          '<div class="timeline-body"><div class="timeline-title">Pest Management — Locust Response</div><div class="timeline-meta"><span>📍 Nizwa Field Office</span><span>15 / 40</span></div></div>' +
+          '<span class="timeline-tag">OPEN</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">View all programs</button>' +
+        '<button class="btn primary row">Send reminders</button>' +
+      '</div>',
+      { id: 'training', type: 'info' });
+  };
+
+  // Compliance dashboard
+  W.compliance = function () {
+    return widget('Compliance · district status',
+      '<div class="widget-title">District compliance overview</div>' +
+      '<div class="widget-body"><b>87%</b> overall compliance rate. <b>4</b> farms need urgent attention.</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="stat-tile"><span class="stat-head">COMPLIANT</span><span class="stat-value ok">87%</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">WARNINGS</span><span class="stat-value warn">9</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">VIOLATIONS</span><span class="stat-value bad">4</span></div>' +
+        '<div class="stat-tile"><span class="stat-head">AUDITS DUE</span><span class="stat-value info">6</span></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:0">' +
+        '<div class="req-row">' +
+          '<span class="pill urgent">VIOLATION</span>' +
+          '<div class="req-info"><div class="req-title">Unlicensed pesticide use — Farm #1842</div><div class="req-meta">Wilayat Ibri · Reported Dec 14</div></div>' +
+          '<div class="req-sla">Action needed</div>' +
+        '</div>' +
+        '<div class="req-row">' +
+          '<span class="pill urgent">VIOLATION</span>' +
+          '<div class="req-info"><div class="req-title">Water quota exceeded — Farm #2103</div><div class="req-meta">Wilayat Bahla · 130% of allocation</div></div>' +
+          '<div class="req-sla">Notice sent</div>' +
+        '</div>' +
+        '<div class="req-row">' +
+          '<span class="pill issues">WARNING</span>' +
+          '<div class="req-info"><div class="req-title">Overdue soil test — 3 farms in Rustaq</div><div class="req-meta">Last tested: 8 months ago</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">Full report</button>' +
+        '<button class="btn primary row">Schedule audits</button>' +
+      '</div>',
+      { id: 'compliance', type: 'alert' });
+  };
+
+  // District coordination
+  W.coordination = function () {
+    return widget('District coordination',
+      '<div class="widget-title">Inter-department updates</div>' +
+      '<div class="widget-body">2 pending requests from other departments. 1 escalation to ministry HQ.</div>' +
+      '<div style="display:flex;flex-direction:column;gap:5px">' +
+        '<div class="farm-card">' +
+          '<div class="farm-avatar" style="border-radius:50%;width:34px;height:34px;font-size:14px;background:linear-gradient(135deg,#6366f1,#818cf8)">MW</div>' +
+          '<div class="farm-info"><div class="farm-name">Ministry of Water Resources</div><div class="farm-meta">Request: share Al Batinah groundwater data for joint report</div></div>' +
+          '<span class="pill info" style="align-self:center;font-size:8px">NEW</span>' +
+        '</div>' +
+        '<div class="farm-card">' +
+          '<div class="farm-avatar" style="border-radius:50%;width:34px;height:34px;font-size:14px;background:linear-gradient(135deg,#ec4899,#f472b6)">EP</div>' +
+          '<div class="farm-info"><div class="farm-name">Environment Protection Authority</div><div class="farm-meta">Request: pesticide incident report for Farm #1842</div></div>' +
+          '<span class="pill issues" style="align-self:center;font-size:8px">48H</span>' +
+        '</div>' +
+        '<div class="farm-card">' +
+          '<div class="farm-avatar" style="border-radius:50%;width:34px;height:34px;font-size:14px;background:linear-gradient(135deg,#f59e0b,#fbbf24)">HQ</div>' +
+          '<div class="farm-info"><div class="farm-name">Ministry HQ — Director General</div><div class="farm-meta">Escalation: Dhofar locust outbreak — awaiting resource approval</div></div>' +
+          '<span class="pill urgent" style="align-self:center;font-size:8px">URGENT</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="action-row">' +
+        '<button class="btn ghost row">View all</button>' +
+        '<button class="btn primary row">Respond</button>' +
+      '</div>',
+      { id: 'coordination', type: 'action' });
+  };
+
   // ---------- Demo flow ----------
   function userMsg(text) { return '<div class="user-msg"><span class="mic-ic">🎙</span>' + text + '</div>'; }
   function suggestions(chips) {
@@ -2254,7 +2485,14 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     'advisory':    { user: 'Draft a frost advisory for Nizwa farmers',             think: 1100, widget: 'advisory',    next: [] },
     'decision':    { user: 'Approve it with inspection condition',                 think: 800,  widget: 'decision',    next: [] },
     'delegate':    { user: 'Delegate my queue to Ahmed until Thursday',            think: 1000, widget: 'delegate',    next: [] },
-    'memory':      { user: 'What have you learned about me?',                      think: 700,  widget: 'memory',      next: [] }
+    'memory':      { user: 'What have you learned about me?',                      think: 700,  widget: 'memory',      next: [] },
+    'farmer':      { user: 'Look up Khalid Al Harthy',                             think: 800,  widget: 'farmer',      next: [] },
+    'licenses':    { user: 'Show licenses and permits',                            think: 800,  widget: 'licenses',    next: [] },
+    'report':      { user: 'Submit my inspection report',                          think: 900,  widget: 'report',      next: [] },
+    'budget':      { user: 'Show the budget',                                      think: 800,  widget: 'budget',      next: [] },
+    'training':    { user: 'Show upcoming training programs',                      think: 700,  widget: 'training',    next: [] },
+    'compliance':  { user: 'Show compliance status',                               think: 800,  widget: 'compliance',  next: [] },
+    'coordination':{ user: 'Any updates from other departments?',                  think: 900,  widget: 'coordination',next: [] }
   };
 
   var busy = false;
@@ -2266,86 +2504,141 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   var muted = false;
   var preferredVoice = null;
 
-  // ---------- Live mic amplitude: drives orb.setLevel() and --voice-level ----------
-  var audioStream = null, audioCtx = null, analyser = null, levelRaf = null;
-  var levelSmooth = 0;
-  var micRequested = false;   // guard against promise race — true between start and stop
+  // ---------- Tap-to-talk: tap orb → listen → process → respond ----------
+  // No auto-listen, no VAD, no restart loops. Tap orb to start, tap again to interrupt.
+  var micRequested = false;
+  var activeRecognizer = null;
 
-  function startMicAnalyser() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    // If an analyser is still alive from a previous session, tear it down first
-    if (audioCtx) {
-      try { if (levelRaf) cancelAnimationFrame(levelRaf); } catch (e) {}
-      try { if (audioStream) audioStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-      try { if (audioCtx.close) audioCtx.close(); } catch (e) {}
-      audioStream = null; audioCtx = null; analyser = null; levelRaf = null;
-    }
+  function startMicAnalyser(cb) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (cb) cb(); return; }
     micRequested = true;
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      // Race guard: user may have already released before the promise resolved
-      if (!micRequested) {
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        return;
-      }
-      audioStream = stream;
+      if (!micRequested) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       var AC = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AC();
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 512;
-      analyser.smoothingTimeConstant = 0.4;
-      var src = audioCtx.createMediaStreamSource(stream);
-      src.connect(analyser);
-      var buf = new Uint8Array(analyser.fftSize);
+      var ctx = new AC();
+      var ana = ctx.createAnalyser();
+      ana.fftSize = 512; ana.smoothingTimeConstant = 0.4;
+      ctx.createMediaStreamSource(stream).connect(ana);
+      var buf = new Uint8Array(ana.fftSize);
+      var smooth = 0;
       (function tick() {
-        if (!analyser || !micRequested) return;
-        analyser.getByteTimeDomainData(buf);
-        var sum = 0;
-        for (var i = 0; i < buf.length; i++) {
-          var v = (buf[i] - 128) / 128;
-          sum += v * v;
+        if (!micRequested) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          try { ctx.close(); } catch (e) {}
+          return;
         }
+        ana.getByteTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
         var rms = Math.sqrt(sum / buf.length);
         var raw = Math.min(1, rms * 7.0);
-        var alpha = raw > levelSmooth ? 0.55 : 0.18;
-        levelSmooth += (raw - levelSmooth) * alpha;
-        orb.setLevel(levelSmooth);
-        document.documentElement.style.setProperty('--voice-level', levelSmooth.toFixed(3));
-        levelRaf = requestAnimationFrame(tick);
+        smooth += (raw - smooth) * (raw > smooth ? 0.55 : 0.18);
+        orb.setLevel(smooth);
+        document.documentElement.style.setProperty('--voice-level', smooth.toFixed(3));
+        requestAnimationFrame(tick);
       })();
-    }).catch(function (err) {
-      micRequested = false;
-      console.warn('Mic analyser unavailable:', err && err.name);
-    });
+      if (cb) cb();
+    }).catch(function () { micRequested = false; if (cb) cb(); });
   }
 
   function stopMicAnalyser() {
     micRequested = false;
-    if (levelRaf) cancelAnimationFrame(levelRaf);
-    levelRaf = null;
-    if (audioStream) { audioStream.getTracks().forEach(function (t) { t.stop(); }); audioStream = null; }
-    if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) {} }
-    audioCtx = null; analyser = null;
-    levelSmooth = 0;
     orb.setLevel(null);
-    var start = performance.now();
-    (function decay() {
-      // Abort decay if a new recording has started — don't fight the live tick loop
-      if (micRequested) return;
-      var t = Math.min(1, (performance.now() - start) / 400);
-      var v = (1 - t).toFixed(3);
-      document.documentElement.style.setProperty('--voice-level', v);
-      if (t < 1) requestAnimationFrame(decay);
-      else document.documentElement.style.setProperty('--voice-level', '0');
-    })();
+    document.documentElement.style.setProperty('--voice-level', '0');
   }
 
+  // Core: start one recognition session
+  function listenOnce() {
+    if (!SpeechRec) return;
+    if (isListeningActive) return;
+
+    // Start mic analyser first (Chrome needs getUserMedia active), then recognition
+    startMicAnalyser(function () {
+      var rec = new SpeechRec();
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.lang = 'en-US';
+      activeRecognizer = rec;
+      isListeningActive = true;
+
+      orb.setState('listening');
+      setStatus('');
+      hideControls();
+
+      var text = '';
+
+      rec.onresult = function (e) {
+        text = '';
+        for (var i = 0; i < e.results.length; i++) {
+          text += e.results[i][0].transcript;
+        }
+      };
+
+      rec.onerror = function () { /* let onend handle */ };
+
+      rec.onend = function () {
+        stopMicAnalyser();
+        activeRecognizer = null;
+        isListeningActive = false;
+        text = text.trim();
+
+        if (!text) {
+          orb.setState('idle'); setStatus(''); showControls();
+          return;
+        }
+
+        append(userMsg(text));
+        lastUserText = text;
+        var intent = classifyIntent(text);
+        if (intent === '__cancel') { orb.setState('idle'); setStatus(''); showControls(); return; }
+        runIntent(intent, { userText: text });
+      };
+
+      try { rec.start(); }
+      catch (e) {
+        stopMicAnalyser();
+        activeRecognizer = null;
+        isListeningActive = false;
+        orb.setState('idle'); setStatus(''); showControls();
+      }
+    });
+  }
+
+  // Stop any active recognition
+  function endRecognition() {
+    if (activeRecognizer) { try { activeRecognizer.stop(); } catch (e) {} }
+    stopMicAnalyser();
+    activeRecognizer = null;
+    isListeningActive = false;
+    orb.setState('idle');
+    setStatus('');
+  }
+
+  function startRecognition() { listenOnce(); }
+
   // Pick a nicer voice once available (voices load async in some browsers)
+  // Pick the most natural-sounding voice — prefer Google network voices (smoother than local)
+  var VOICE_PREFS = [
+    // Google network voices — best quality available in Chrome
+    'Google UK English Female',
+    'Google US English',
+    // Microsoft Edge neural voices
+    'Microsoft Jenny Online (Natural)',
+    'Microsoft Aria Online (Natural)',
+    // Apple newer voices
+    'Samantha',
+    'Shelley (English (United States))',
+    'Sandy (English (United States))',
+    'Karen'
+  ];
   function pickVoice() {
     if (!synth) return;
     var voices = synth.getVoices();
-    preferredVoice = voices.find(function (v) {
-      return /Samantha|Google US English|Google UK English Female|Microsoft Aria|Microsoft Jenny|Natural/.test(v.name) && /en/i.test(v.lang);
-    }) || voices.find(function (v) { return /en-US|en-GB/.test(v.lang); }) || voices[0];
+    for (var i = 0; i < VOICE_PREFS.length; i++) {
+      var match = voices.find(function (v) { return v.name === VOICE_PREFS[i]; });
+      if (match) { preferredVoice = match; return; }
+    }
+    preferredVoice = voices.find(function (v) { return /en-US|en-GB/.test(v.lang); }) || voices[0];
   }
   if (synth) {
     pickVoice();
@@ -2355,35 +2648,38 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   // (Mute button removed — TTS always plays. Device OS mute still works.)
 
   var ttsRaf = null, ttsBoundarySpike = 0;
+  var ttsWasPlaying = false;
   function stopTtsAnim() {
+    var wasPlaying = ttsWasPlaying;
+    ttsWasPlaying = false;
     if (ttsRaf) { cancelAnimationFrame(ttsRaf); ttsRaf = null; }
     orb.setLevel(null);
     orb.setState('idle');
     stage.classList.remove('is-speaking');
     setStatus('');
-    var start = performance.now();
-    (function decay() {
-      // Bail if the user has started a new recording — don't overwrite the live mic level
-      if (micRequested) return;
-      var t = Math.min(1, (performance.now() - start) / 320);
-      document.documentElement.style.setProperty('--voice-level', (1 - t).toFixed(3));
-      if (t < 1) requestAnimationFrame(decay);
-      else document.documentElement.style.setProperty('--voice-level', '0');
-    })();
+    showControls();
+    // No auto-listen — user taps orb when ready to speak again
   }
 
+  // Speak text sentence-by-sentence with natural pauses between them.
+  // This dramatically improves quality — TTS engines handle short phrases much better.
   function speak(text) {
     if (!synth || muted || !text) return;
     synth.cancel();
     stopTtsAnim();
-    var u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.03; u.pitch = 1.0; u.lang = 'en-US';
-    if (preferredVoice) u.voice = preferredVoice;
 
-    u.onstart = function () {
-      orb.setState('listening');  // bars react to the amplitude we feed below
-      // setState fired the orb-state event, which added .is-listening on stage.
-      // We want .is-speaking (keeps canvas visible), not .is-listening (dims canvas).
+    // Split into sentences (keep punctuation, filter empties)
+    var sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+    sentences = sentences.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+
+    var idx = 0;
+    var animStarted = false;
+
+    function startAnim() {
+      if (animStarted) return;
+      animStarted = true;
+      ttsWasPlaying = true;
+      orb.setState('listening');
       stage.classList.remove('is-listening');
       stage.classList.add('is-speaking');
       setStatus('Speaking…');
@@ -2391,8 +2687,6 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
       var t0 = performance.now();
       (function animate() {
         var t = (performance.now() - t0) / 1000;
-        // A slow wobble (~6 Hz) + randomness + decaying spike on each word boundary.
-        // Looks like natural speech rhythm driving the orb.
         var base = 0.38 + 0.26 * Math.sin(t * 6.0);
         var noise = (Math.random() - 0.5) * 0.18;
         ttsBoundarySpike *= 0.90;
@@ -2401,19 +2695,45 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
         document.documentElement.style.setProperty('--voice-level', lvl.toFixed(3));
         ttsRaf = requestAnimationFrame(animate);
       })();
-    };
-    u.onboundary = function (e) {
-      if (e.name === 'word' || !e.name) ttsBoundarySpike = 0.35;
-    };
-    u.onend = stopTtsAnim;
-    u.onerror = stopTtsAnim;
+    }
 
-    synth.speak(u);
+    function speakNext() {
+      if (idx >= sentences.length) {
+        stopTtsAnim();
+        return;
+      }
+      var u = new SpeechSynthesisUtterance(sentences[idx]);
+      u.rate = 0.92; u.pitch = 1.0; u.volume = 1.0; u.lang = 'en-US';
+      if (preferredVoice) u.voice = preferredVoice;
+
+      u.onstart = startAnim;
+      u.onboundary = function (e) {
+        if (e.name === 'word' || !e.name) ttsBoundarySpike = 0.35;
+      };
+      u.onend = function () {
+        idx++;
+        if (idx < sentences.length) {
+          // Brief pause between sentences — sounds more natural
+          setTimeout(speakNext, 180);
+        } else {
+          stopTtsAnim();
+        }
+      };
+      u.onerror = function () {
+        idx++;
+        if (idx < sentences.length) setTimeout(speakNext, 100);
+        else stopTtsAnim();
+      };
+
+      synth.speak(u);
+    }
+
+    speakNext();
   }
 
   // What the companion says out loud when each widget appears
   var SPOKEN = {
-    brief:       'Seven things need your attention. Groundwater is still dropping in Al Batinah South, three subsidy applications are ready to approve, and one pest alert escalated overnight.',
+    brief:       'Seven things need your attention. You have three subsidy applications to approve, a locust alert to respond to, four farm inspections, and a frost advisory to send before midnight. Three tasks are already done including your morning standup.',
     weather:     'It\'s 28 degrees and partly cloudy in Al Batinah. Clear through Wednesday, rain on Thursday. There\'s a frost warning for Nizwa after midnight tonight.',
     groundwater: 'The Al Batinah aquifer is down twenty-three percent since July. South district is below thirty percent — that\'s critical.',
     pests:       'Desert locust swarms reported in Dhofar interior. About 420 hectares affected so far, with 1,800 more at risk. I recommend dispatching two spray teams tonight and issuing an advisory to 340 farmers in the path.',
@@ -2425,14 +2745,23 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     advisory:    'Frost advisory drafted for Nizwa farmers in Arabic and English. Ready to send to 340 farmers via SMS and WhatsApp.',
     decision:    'Ready to approve with inspection condition. The message is drafted in Arabic and English. Confirm with Face ID when ready.',
     delegate:    'Delegation prepared. Ahmed will receive your queue with handover notes until Thursday. Confirm with Face ID.',
-    memory:      'Here are four things I\'ve learned about how you work.'
+    memory:      'Here are four things I\'ve learned about how you work.',
+    farmer:      'Here\'s the profile for Khalid Al Harthy. Farm registered since 2018, twelve and a half hectares in Al Batinah North. Three subsidies approved, last visit was four months ago.',
+    licenses:    'You have 342 active licenses in your district. Twelve are expiring this month and three are pending renewal review. One pesticide permit has already expired.',
+    report:      'I\'ve drafted the inspection report for Al Noor farm. Soil samples collected, pesticide storage is compliant, water meters logged. Four photos still need uploading.',
+    budget:      'Eighty-five percent of your quarterly budget has been utilized. Seven thousand two hundred and seventy-five rials remaining, which covers projected December expenses.',
+    training:    'Three training programs this month. The next one is Drip Irrigation Best Practices in two days at Barka, with twelve spots remaining.',
+    compliance:  'Overall district compliance is at eighty-seven percent. Four farms have violations needing urgent attention, including unlicensed pesticide use in Ibri and water quota exceedance in Bahla.',
+    coordination:'Two pending requests from other departments. The Ministry of Water wants your groundwater data, and the Environment Authority needs the pesticide incident report. The locust outbreak has been escalated to HQ and is awaiting resource approval.'
   };
   var SPOKEN_CONFIRM = {
     subsidy:  'Subsidy approved. The farmer has been notified in both languages. Inspection scheduled.',
     pests:    'Spray teams dispatched. 340 farmers notified.',
     advisory: 'Advisory sent. 340 farmers reached via SMS and WhatsApp.',
     delegate: 'Delegated. Ahmed has been notified.',
-    return:   'Done. The applicant has been notified.'
+    return:   'Done. The applicant has been notified.',
+    report:   'Report submitted. It will be reviewed by your district lead.',
+    licenses: 'Renewal reminders sent to all expiring license holders.'
   };
 
   // --- Keyword-based intent classifier (agri vocabulary, plural-tolerant)
@@ -2472,6 +2801,15 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
       if (root('inspection', 'visit') || has('schedule today', 'today\'s visits', 'my visits')) return 'inspections';
       if (has('water allocation', 'water quota', 'water budget', 'irrigation', 'allocate'))   return 'water';
       if (has('advisory', 'send message', 'tell farmers', 'tell the farmers', 'notify farmers') || root('alert')) return 'advisory';
+
+      // Admin & outreach
+      if (has('look up', 'farmer profile', 'farm registry', 'farmer registry') || (has('look up', 'find') && root('farm', 'farmer'))) return 'farmer';
+      if (root('license', 'permit') || has('renewal', 'expiring permits'))                    return 'licenses';
+      if (has('submit report', 'field report', 'inspection report', 'my report') || (root('report') && !root('pest'))) return 'report';
+      if (root('budget', 'spending', 'expenditure', 'disbursement'))                          return 'budget';
+      if (root('training', 'workshop', 'program') || has('farmer training', 'upcoming programs')) return 'training';
+      if (root('compliance', 'violation', 'audit') || has('compliance status', 'compliance dashboard')) return 'compliance';
+      if (has('other departments', 'coordination', 'inter department', 'ministry update', 'department update') || root('escalat')) return 'coordination';
 
       if (has('ahmed', 'handover', 'hand over', 'while i') || root('delegate'))               return 'delegate';
       if (root('memory', 'remember', 'preference') || has('learned', 'know about me'))        return 'memory';
@@ -2537,125 +2875,58 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
   // Legacy chip dispatch — uses the user bubble too
   function runPrompt(id) { runIntent(id, { showUserMsg: true }); }
 
-  // ---------- Press-and-hold voice recognition ----------
-  var recognizer = null;
-  var capturedText = '';  // accumulated transcript (hidden until user releases)
-
+  // ---------- Tap-to-talk recognition (see listenOnce above) ----------
   function endRecognition() {
-    if (recognizer) { try { recognizer.stop(); } catch (e) {} }
-    // onend will fire; final text handling happens there
+    if (activeRecognizer) { try { activeRecognizer.stop(); } catch (e) {} }
+    stopMicAnalyser();
+    activeRecognizer = null;
+    isListeningActive = false;
+    orb.setState('idle');
+    setStatus('');
   }
-
+  // Keep startRecognition as an alias for orb-tap compatibility
   function startRecognition() {
-    if (!SpeechRec) {
-      // Fallback: just show a brief
-      var intent = 'brief';
-      append(userMsg('[voice unavailable]'));
-      runIntent(intent);
-      return;
-    }
-    if (busy) return;
+    if (busy || typingMode) return;
     if (synth) synth.cancel();
     stopTtsAnim();
-
-    recognizer = new SpeechRec();
-    recognizer.continuous = false;
-    recognizer.interimResults = true;
-    recognizer.lang = 'en-US';
-
-    talkBtn.classList.add('recording');
-    inputBar.classList.add('recording');
-    orb.setState('listening');
-    setStatus('Listening…');
-    startMicAnalyser();
-    capturedText = '';
-
-    recognizer.onresult = function (e) {
-      // Accumulate but do NOT display — the user doesn't want live transcript.
-      var txt = '';
-      for (var i = 0; i < e.results.length; i++) {
-        txt += e.results[i][0].transcript;
-      }
-      capturedText = txt;
-    };
-
-    recognizer.onerror = function (e) {
-      talkBtn.classList.remove('recording');
-      inputBar.classList.remove('recording');
-      stopMicAnalyser();
-      orb.setState('idle');
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        setStatus('Mic permission denied');
-      } else if (e.error === 'no-speech') {
-        setStatus('I didn\'t catch that');
-      } else {
-        setStatus('Voice error: ' + e.error);
-      }
-      setTimeout(function () { setStatus(''); }, 2200);
-    };
-
-    recognizer.onend = function () {
-      stopMicAnalyser();
-      talkBtn.classList.remove('recording');
-      inputBar.classList.remove('recording');
-
-      var finalText = (capturedText || '').trim();
-      capturedText = '';
-
-      if (!finalText) {
-        orb.setState('idle'); setStatus('');
-        return;
-      }
-
-      // Now — and only now — show the user's message in the canvas
-      append(userMsg(finalText));
-      lastUserText = finalText;
-
-      var intent = classifyIntent(finalText);
-      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); return; }
-      runIntent(intent, { userText: finalText });
-    };
-
-    try { recognizer.start(); }
-    catch (e) {
-      talkBtn.classList.remove('recording');
-      inputBar.classList.remove('recording');
-      stopMicAnalyser();
-      orb.setState('idle');
-      setStatus('');
-    }
+    triggerRecognition();
   }
 
-  // Press-and-hold handlers — start on down, stop on up/leave/cancel
-  function onTalkDown(e) { e.preventDefault(); startRecognition(); }
-  function onTalkUp(e)   { e.preventDefault(); endRecognition(); }
-  talkBtn.addEventListener('pointerdown', onTalkDown);
-  talkBtn.addEventListener('pointerup',   onTalkUp);
-  talkBtn.addEventListener('pointercancel', onTalkUp);
-  talkBtn.addEventListener('pointerleave', function (e) {
-    if (talkBtn.classList.contains('recording')) endRecognition();
-  });
+  // --- Voice interaction controls ---
+  var typingMode = false;
+  var isListeningActive = false;      // true while recognizer is running
 
-  // --- Keyboard / voice mode toggle ---
-  var inputBar      = document.getElementById('inputBar');
-  var toKeyboardBtn = document.getElementById('toKeyboardBtn');
-  var toVoiceBtn    = document.getElementById('toVoiceBtn');
-  var textInput     = document.getElementById('textInput');
+  function showControls()  { scr.classList.remove('hide-controls'); }
+  function hideControls()  { scr.classList.add('hide-controls'); }
+  function goIdle() {
+    orb.setState('idle');
+    setStatus('');
+    showControls();
+  }
 
+  // Switch to keyboard mode
   function switchToKeyboard() {
-    // If a recognition is in flight, cancel it cleanly before swapping modes.
-    if (talkBtn.classList.contains('recording')) endRecognition();
+    typingMode = true;
+    endRecognition();
     if (synth) synth.cancel();
-    inputBar.classList.add('typing');
-    setTimeout(function () { textInput.focus(); }, 0);
+    typingBar.classList.add('open');
+    hideControls();
+    setTimeout(function () { textInput.focus(); }, 100);
   }
+
+  // Switch back to voice mode
   function switchToVoice() {
-    inputBar.classList.remove('typing');
+    typingMode = false;
+    typingBar.classList.remove('open');
     textInput.blur();
+    goIdle();
   }
 
   toKeyboardBtn.addEventListener('click', switchToKeyboard);
   toVoiceBtn.addEventListener('click', switchToVoice);
+
+  // Mute toggle
+  // Mute button removed
 
   function submitTypedText() {
     var finalText = (textInput.value || '').trim();
@@ -2674,27 +2945,41 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     if (e.key === 'Enter') { e.preventDefault(); submitTypedText(); }
   });
 
+  // Auto-listen removed — tap orb or wait for post-TTS auto-listen
+
   // --- Cheatsheet: click a phrase to run it through the same pipeline as voice/typing ---
   document.querySelectorAll('.cheatsheet .cs-item').forEach(function (el) {
     el.style.cursor = 'pointer';
     el.addEventListener('click', function () {
       if (busy) return;
-      var phrase = el.textContent.replace(/^[\s"'“”]+|[\s"'“”]+$/g, '').replace(/\s*\/\s*.*$/, '');
+      endRecognition();
+      var phrase = el.textContent.replace(/^[\s”'””]+|[\s”'””]+$/g, '').replace(/\s*\/\s*.*$/, '');
       append(userMsg(phrase));
       lastUserText = phrase;
       var intent = classifyIntent(phrase);
-      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); return; }
+      if (intent === '__cancel') { orb.setState('idle'); setStatus(''); scheduleAutoListen(600); return; }
       runIntent(intent, { userText: phrase });
     });
   });
 
-  // Show a hint if speech recognition isn't supported
+  // If speech recognition isn't supported, show hint in status
   if (!SpeechRec) {
-    var hint = document.createElement('div');
-    hint.className = 'voice-unavail';
-    hint.textContent = 'Voice input not available in this browser — use the chips or text input.';
-    canvas.parentNode.insertBefore(hint, canvas.nextSibling);
+    setStatus('Voice not available — use keyboard input.');
   }
+
+  // Tap the orb to start listening (the main voice interaction)
+  orbEl.style.cursor = 'pointer';
+  // Tap orb = start listening. Tap during speaking/thinking = interrupt & listen.
+  orbEl.addEventListener('click', function () {
+    if (typingMode) return;
+    // If already listening, ignore (wait for it to finish)
+    if (isListeningActive) return;
+    // Cancel any ongoing TTS or thinking
+    if (synth) synth.cancel();
+    stopTtsAnim();
+    busy = false;  // release busy lock so we can listen
+    listenOnce();
+  });
 
   canvas.addEventListener('click', function (e) {
     var chip = e.target.closest('[data-prompt]');
@@ -2768,7 +3053,30 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     }
   });
 
-  // Voice-only: no starter chips. The orb sits alone in the centre until the user taps the mic.
+  // --- Greeting on load: time-aware, rotating messages ---
+  var GREETING_SUBS = [
+    'What would you like to focus on today?',
+    'Ready when you are. What\'s on your mind?',
+    'How can I help you today?',
+    'What shall we tackle first?',
+    'What would you like me to look into?',
+    'Where should we start?'
+  ];
+
+  (function showGreeting() {
+    var h = new Date().getHours();
+    var period = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    var emoji = h < 12 ? '\u2600\uFE0F' : h < 17 ? '\uD83D\uDC4B' : '\uD83C\uDF19';
+    var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var dayName = days[new Date().getDay()];
+    var idx = Math.floor(Math.random() * GREETING_SUBS.length);
+
+    document.getElementById('greetingEmoji').textContent = emoji;
+    document.getElementById('greetingHello').textContent = period + ', Ali';
+    document.getElementById('greetingSub').textContent = 'Happy ' + dayName + '. ' + GREETING_SUBS[idx];
+
+    // Don't auto-speak — orb starts idle. User taps orb to begin.
+  })();
 })();
 
 </script>
