@@ -134,6 +134,9 @@
     .bg-glow { filter: blur(18px); width: 400px; height: 400px; }
     .bg-stars { display: none; }
     .orb-aura { filter: blur(10px); }
+    /* Typing bar: more prominent on mobile */
+    .typing-bar { padding: 10px 12px 20px; }
+    .typing-bar .text-input { min-height: 44px; font-size: 16px; } /* 16px prevents iOS zoom on focus */
   }
 
   .scr { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--phone-bg); overflow: hidden; }
@@ -2961,28 +2964,38 @@ window.createCompanionOrb = function createCompanionOrb(wrap, canvas) {
     });
   });
 
-  // If speech recognition isn't supported (iOS Safari), auto-open keyboard mode
-  if (!SpeechRec) {
-    setStatus('Tap keyboard to type');
-    // On mobile without voice, make orb tap open keyboard instead
-    orbEl.addEventListener('click', function noVoiceTap(e) {
-      e.stopImmediatePropagation(); // prevent the normal orb-tap listener
-      switchToKeyboard();
-    });
+  // Detect mobile (viewport ≤ 680px or touch-only device)
+  var isMobile = window.matchMedia('(max-width: 680px)').matches || ('ontouchstart' in window && !window.matchMedia('(pointer: fine)').matches);
+
+  // On mobile: keyboard is primary input. Show typing bar by default.
+  if (isMobile) {
+    setTimeout(function () { switchToKeyboard(); }, 1200);
   }
 
-  // Tap the orb to start listening (the main voice interaction)
+  // Tap the orb — on desktop: start voice. On mobile: toggle keyboard.
   orbEl.style.cursor = 'pointer';
-  // Tap orb = start listening. Tap during speaking/thinking = interrupt & listen.
-  orbEl.addEventListener('click', function () {
+  function handleOrbTap() {
+    if (isMobile || !SpeechRec) {
+      // Mobile or no voice: toggle keyboard
+      if (typingMode) {
+        switchToVoice();
+      } else {
+        switchToKeyboard();
+      }
+      return;
+    }
+    // Desktop with voice support
     if (typingMode) return;
-    // If already listening, ignore (wait for it to finish)
     if (isListeningActive) return;
-    // Cancel any ongoing TTS or thinking
     if (synth) synth.cancel();
     stopTtsAnim();
-    busy = false;  // release busy lock so we can listen
+    busy = false;
     listenOnce();
+  }
+  orbEl.addEventListener('click', handleOrbTap);
+  orbEl.addEventListener('touchend', function (e) {
+    e.preventDefault(); // prevent double-fire (touch + click)
+    handleOrbTap();
   });
 
   canvas.addEventListener('click', function (e) {
